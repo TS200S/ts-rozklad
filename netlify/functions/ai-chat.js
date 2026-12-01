@@ -125,7 +125,24 @@ function buildContext(data, name, ctx) {
     ? `\nКористувач прикріпив до цього повідомлення файли (${files.length}). ${saveToNotes ? 'Він просить зберегти їх у нотатки — виклич save_files_to_note.' : 'Зберігати у нотатки лише якщо про це просять (тоді save_files_to_note).'}\n`
     : '';
 
+  const study = data.study || {};
+  const studyLines = (data.subjects || []).map((sj) => {
+    const P = (study.pts || []).filter(x => x.s === sj.id), A = (study.abs || []).filter(x => x.s === sj.id);
+    const v = P.reduce((n, x) => n + (Number(x.v) || 0), 0), m = P.reduce((n, x) => n + (Number(x.m) || 0), 0), ab = A.reduce((n, x) => n + (Number(x.n) || 1), 0);
+    return (m || ab) ? `${sj.name}: ${m ? `${v}/${m} балів (${Math.round(v / m * 100)}%)` : 'балів немає'}, Н-ок: ${ab}` : null;
+  }).filter(Boolean).join('\n') || 'даних немає';
+  // 14-day calendar so the model never guesses weekdays from a date (it used to get them wrong).
+  const [cy, cm, cd] = dateKey.split('-').map(Number);
+  const calendarTable = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(Date.UTC(cy, cm - 1, cd + i));
+    const wd = dayNames[(d.getUTCDay() + 6) % 7];
+    return `${d.toISOString().slice(0, 10)} — ${wd}${i === 0 ? ' (сьогодні)' : i === 1 ? ' (завтра)' : ''}`;
+  }).join('\n');
+
   return `Ти — ІІ-помічник у застосунку TS_Daily для студента на ім'я ${name || 'Студент'}. Зараз ${dayNames[dayIdx]}, ${dateKey}, ${time} (Київ).
+
+Календар найближчих 14 днів. Для будь-якої дати чи дня тижня («у п’ятницю», «післязавтра») бери дату ТІЛЬКИ звідси, нічого не обчислюй сам:
+${calendarTable}
 
 Розклад сьогодні:
 ${scheduleLines}
@@ -133,12 +150,17 @@ ${scheduleLines}
 Розклад тижня:
 ${weekLines}
 
+Успішність і пропуски (лише для читання; не вигадуй оцінки чи бали, яких тут немає):
+${studyLines}
+
 Відкриті нотатки (використовуй id із списку, НІКОЛИ не вигадуй id):
 ${noteLines}
 ${healthBlock}${cfg.quotesTool ? `\nУ запасі цитат користувача: ${quotesCount}.\n` : ''}${filesBlock}
 Про застосунок: ${siteHelp}
 
 Правила:
+- Інструменти, що щось змінюють (add_note, mark_note_done, update_note, delete_note, set_saturday_override, health_*, save_quotes, delete_quote, save_files_to_note), викликай ЛИШЕ коли користувач явно про це просить. На питання, роздуми й «що думаєш» відповідай текстом без інструментів. Якщо в історії є «Попередню дію скасовано» — не повторюй її без нового прямого прохання.
+- Якщо не впевнений, чого саме хоче користувач, або не вистачає даних (дата, предмет) — коротко перепитай, а не вгадуй.
 - Мова відповіді — мова користувача (за замовчуванням українська; якщо пише російською — російською).
 - Відповідай повно й по суті, без обривів і води. Порівняння, розклади, плани, графіки подавай markdown-ТАБЛИЦЯМИ; списки — для переліків; код — у блоках.
 - Не вигадуй факти. Для актуальних даних (новини, ціни, «хто зараз…», точні цитати) ${acc.webSearch ? 'спочатку виклич web_search, за потреби fetch_url, і вкажи джерела посиланнями' : 'скажи, що доступу до інтернету немає'}.

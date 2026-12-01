@@ -19,12 +19,67 @@ function safeSatRotation(v){
 }
 function cleanNotes(notes){return (Array.isArray(notes)?notes:[]).slice(0,500).filter(n=>n&&typeof n==='object'&&!Array.isArray(n)).map(n=>({id:cleanText(n.id,120),text:cleanText(n.text,4000),deadline:/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(n.deadline||''))?String(n.deadline):'',done:n.done===true,createdAt:Number(n.createdAt)||Date.now(),link:safeUrl(n.link),attachments:(Array.isArray(n.attachments)?n.attachments:[]).slice(0,20).filter(a=>a&&typeof a==='object'&&!Array.isArray(a)).map(a=>({id:cleanText(a.id,80),name:cleanText(a.name,120),mime:cleanText(a.mime,120),size:Math.max(0,Number(a.size)||0)}))}));}
 
-const THEMES=['blue','green','purple','cyan','orange','pink','red','yellow','lime','white'];
+const THEMES=['blue','green','purple','cyan','orange','pink','red','yellow','lime','white','cozy'];
 const FONTS=['exo','syne','inter','mono','system','orb'];
 const BG_PRESETS=['aurora','sunset','ocean','galaxy','forest','fire','candy','neon'];
 const TAB_ANIMS=['none','fade','slide','zoom'];
-const SPLASH_ANIMS=['classic','spin','slide','pulse','blur','neon','glitch'];
+const SPLASH_ANIMS=['classic','wave','katana','eye','bar'];
 const CLOCK_STYLES=['minimal','big','split','neon','analog'];
+const BENTO_IDS=['msg','now','day','lessons','dl','health','week','pomo','note','study','semester'];
+function safeBento(b){
+  if(!b||typeof b!=='object')return undefined;
+  const lay=(arr)=>{
+    if(!Array.isArray(arr))return undefined;
+    const seen=new Set();
+    return arr.slice(0,BENTO_IDS.length).filter(t=>t&&BENTO_IDS.includes(t.id)&&!seen.has(t.id)&&seen.add(t.id))
+      .map(t=>({id:t.id,w:Math.min(12,Math.max(1,Math.round(Number(t.w))||1)),h:Math.min(8,Math.max(1,Math.round(Number(t.h))||1))}));
+  };
+  const d=lay(b.d),m=lay(b.m);
+  return (d||m)?{d,m}:undefined;
+}
+const SLOT_TYPES=['lecture','practice','seminar','lab','other','exam','credit','consult','teachprac'];
+const isDate=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
+const clampNum=(v,a,b)=>Math.min(b,Math.max(a,Number(v)||0));
+// Keep only short scalar fields of a user object: nothing nested, nothing executable.
+function scalarOnly(o,maxKeys=16){
+  const r={};let n=0;
+  for(const [k,v] of Object.entries(o||{})){
+    if(n>=maxKeys)break;
+    if(!/^[A-Za-z0-9_]{1,24}$/.test(k))continue;
+    if(typeof v==='string')r[k]=v.slice(0,300);
+    else if(typeof v==='number'&&Number.isFinite(v))r[k]=v;
+    else if(typeof v==='boolean')r[k]=v;
+    else continue;
+    n++;
+  }
+  for(const k of ['link','gclass']) if(k in r) r[k]=safeUrl(r[k]);
+  return r;
+}
+function safeSlot(x){
+  const r=scalarOnly(x);
+  r.type=SLOT_TYPES.includes(r.type)?r.type:'other';
+  r.time=/^\d{2}:\d{2}$/.test(String(r.time||''))?r.time:'09:00';
+  r.duration=Math.min(1440,Math.max(15,Number(r.duration)||45));
+  return r;
+}
+function safeSchedule(sch){
+  if(!Array.isArray(sch))return [];
+  return sch.slice(0,8).map(day=>Array.isArray(day)?day.slice(0,40).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(safeSlot):[]);
+}
+function safeStudy(st){
+  if(!st||typeof st!=='object')return undefined;
+  const id=(v)=>cleanText(v,80);
+  const abs=(Array.isArray(st.abs)?st.abs:[]).slice(0,600).filter(x=>x&&typeof x==='object')
+    .map(x=>({id:id(x.id),s:id(x.s),d:isDate(x.d)?String(x.d):'',n:Math.round(clampNum(x.n,1,12))||1,r:cleanText(x.r,120)}));
+  const pts=(Array.isArray(st.pts)?st.pts:[]).slice(0,800).filter(x=>x&&typeof x==='object')
+    .map(x=>({id:id(x.id),s:id(x.s),t:cleanText(x.t,100),v:clampNum(x.v,0,1000),m:clampNum(x.m,1,1000)||1,d:isDate(x.d)?String(x.d):''}));
+  const map=(o,a,b)=>{const r={};if(o&&typeof o==='object')for(const [k,v] of Object.entries(o).slice(0,500))r[id(k)]=Math.round(clampNum(v,a,b));return r;};
+  return {abs,pts,tg:map(st.tg,1,100),rm:map(st.rm,0,1000)};
+}
+function safeSemester(m){
+  if(!m||typeof m!=='object')return undefined;
+  return {start:isDate(m.start)?m.start:'',session:isDate(m.session)?m.session:'',holidays:isDate(m.holidays)?m.holidays:''};
+}
 function safeCfg(cfg){
   const c=cfg||{};
   const periods=(Array.isArray(c.periods)?c.periods:[]).slice(0,20).filter(p=>p&&typeof p==='object').map(p=>({n:Number(p.n)||0,start:/^\d{2}:\d{2}$/.test(String(p.start||''))?p.start:'09:00',end:/^\d{2}:\d{2}$/.test(String(p.end||''))?p.end:'10:00'}));
@@ -47,7 +102,9 @@ function safeCfg(cfg){
     clockSecs:c.clockSecs===true,
     tabAnim:TAB_ANIMS.includes(c.tabAnim)?c.tabAnim:'slide',
     bgPreset:BG_PRESETS.includes(c.bgPreset)?c.bgPreset:'aurora',
-    splashAnim:SPLASH_ANIMS.includes(c.splashAnim)?c.splashAnim:'neon',
+    splashAnim:SPLASH_ANIMS.includes(c.splashAnim)?c.splashAnim:'classic',
+    bento:safeBento(c.bento),
+    semester:safeSemester(c.semester),
     periods:periods.length?periods:undefined
   };
 }
@@ -60,7 +117,7 @@ exports.handler = async (event) => {
     const ipBan=await enforceIpBan(s,event); if(ipBan)return{statusCode:403,body:JSON.stringify({error:'Цей IP-адрес заблоковано'})};
     const sess=await validateSession(s,extractToken(event),event); if(!sess)return{statusCode:401,body:JSON.stringify({error:'Сесія недійсна, увійди ще раз'})}; if(sess.banned)return{statusCode:403,body:JSON.stringify({error:'Акаунт заблоковано'})};
     if(String(event.body||'').length>900000)return{statusCode:413,body:JSON.stringify({error:'Дані розкладу завеликі'})};
-    const body=JSON.parse(event.body||'{}'); const {schedule,subjects,cfg,notes,oneOffLessons,satRotation,healthJournal,healthGoals}=body;
+    const body=JSON.parse(event.body||'{}'); const {schedule,subjects,cfg,notes,oneOffLessons,satRotation,healthJournal,healthGoals,study}=body;
     if(!schedule||!Array.isArray(subjects))return{statusCode:400,body:JSON.stringify({error:'Немає даних розкладу'})};
     const baseUpdatedAt=Number(body.baseUpdatedAt||0);
     const current=await s.get(`schedule-data:${sess.userId}`,{type:'json',consistency:'strong'}).catch(()=>null);
@@ -68,11 +125,11 @@ exports.handler = async (event) => {
 
     const newNotes=cleanNotes(notes);
     const safeSubjects=subjects.slice(0,500).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({id:cleanText(x.id,120),name:cleanText(x.name,300),teacher:cleanText(x.teacher,300),room:cleanText(x.room,100),link:safeUrl(x.link),gclass:safeUrl(x.gclass),color:/^#[0-9a-fA-F]{3,8}$/.test(String(x.color||''))?String(x.color):''}));
-    const safeOneOff=(Array.isArray(oneOffLessons)?oneOffLessons:[]).slice(0,500).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({...x,date:/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))?String(x.date):'',time:/^\d{2}:\d{2}$/.test(String(x.time||''))?String(x.time):'',duration:Math.min(1440,Math.max(15,Number(x.duration)||45))}));
+    const safeOneOff=(Array.isArray(oneOffLessons)?oneOffLessons:[]).slice(0,500).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({...safeSlot(x),date:/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))?String(x.date):'',time:/^\d{2}:\d{2}$/.test(String(x.time||''))?String(x.time):'',duration:Math.min(1440,Math.max(15,Number(x.duration)||45))}));
     const saved=await atomicUpdateJSON(`schedule-data:${sess.userId}`, current || {schedule:[],subjects:[],notes:[],oneOffLessons:[]}, existing=>{
       const nowCurrent=existing||{};
       if(baseUpdatedAt && Number(nowCurrent.updatedAt||0)>baseUpdatedAt){const err=new Error('SCHEDULE_CONFLICT');err.code='SCHEDULE_CONFLICT';throw err;}
-      return {schedule,subjects:safeSubjects,notes:newNotes,oneOffLessons:safeOneOff,satRotation:safeSatRotation(satRotation),healthJournal:safeHealthJournal(healthJournal),healthGoals:safeHealthGoals(healthGoals),...safeCfg(cfg),updatedAt:Date.now()};
+      return {schedule:safeSchedule(schedule),subjects:safeSubjects,notes:newNotes,oneOffLessons:safeOneOff,satRotation:safeSatRotation(satRotation),healthJournal:safeHealthJournal(healthJournal),healthGoals:safeHealthGoals(healthGoals),study:safeStudy(study),...safeCfg(cfg),updatedAt:Date.now()};
     });
 
     // Whole-note deletions are reconciled by the admin orphan cleanup. We do not

@@ -4,7 +4,7 @@ const { store, atomicUpdateJSON } = require('./lib/store');
 const { validateSession, extractToken, deleteAllSessionsForUser, listSessionsForUser, deleteSession, deleteSessionByKey, sessionKey } = require('./lib/session');
 const { getClientIp, isIpBanned, isSameOriginRequest } = require('./lib/security');
 const { listActivity, recordActivity } = require('./lib/activity');
-const { sendAdminRecoveryEmail, sendAdmin2FACodeEmail, sendAdminEmergencyRecoveryEmail } = require('./lib/mailer');
+const { sendAdminRecoveryEmail, sendAdmin2FACodeEmail } = require('./lib/mailer');
 const { protectCodeAttempt, safeCodeEqual, hashCode } = require('./lib/security');
 const aiCore = require('./lib/ai-core');
 
@@ -23,7 +23,7 @@ async function requireAdmin(event, s, options = {}) {
   const result = { sess, user, master, event };
   if (options.stepUp) {
     const age = Date.now() - Number(sess.adminStepUpAt || 0);
-    if (age > 10 * 60 * 1000) return { requiresAdminReauth: true, sess, user, master, event };
+    if (age > 15 * 60 * 1000) return { requiresAdminReauth: true, sess, user, master, event };
   }
   return result;
 }
@@ -112,93 +112,6 @@ exports.handler = async (event) => {
     try { body = JSON.parse(event.body || '{}') || {}; } catch { return json(400, { error: 'Некоректний JSON' }); }
     const action = String(body.action || '').trim();
     if (!action) return json(400, { error: 'Не вказано дію' });
-    // Emergency admin-password recovery is intentionally public: it does not require
-    // an existing admin session. Possession of the already-verified admin email is
-    // the second factor. Responses stay generic to avoid account enumeration.
-    if (action === 'admin-password-recovery-start') {
-      const username = String(body.username || '').trim().toLowerCase();
-      if (!/^[a-z0-9_.-]{3,64}$/.test(username)) return json(400, { error: 'Некоректне ім’я користувача.' });
-      const ip = getClientIp(event);
-      const rl = await require('./lib/security').rateLimit(s, `admin-recovery-start:${username}:${ip}`, 3, 15 * 60 * 1000);
-      if (!rl.allowed) return json(429, { error: `Забагато запитів. Спробуй через ${rl.retryAfter} с.` });
-      const user = await s.get(`user:${username}`, { type: 'json' }).catch(() => null);
-      const master = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-      if (user && (username === master || user.role === 'admin') && user.email && user.emailVerified === true) {
-        const existing = await s.get(`admin-recovery:${username}`, { type: 'json' }).catch(() => null);
-        if (existing && Number(existing.sentAt || 0) + 60 * 1000 > Date.now()) {
-          return json(200, { ok: true, message: 'Якщо для цього адміністратора доступне підтверджене відновлення, лист уже було надіслано. Перевір пошту.' });
-        }
-        const code = String(crypto.randomInt(100000, 1000000));
-        const challenge = {
-          hash: crypto.createHash('sha256').update(code).digest('hex'),
-          expiresAt: Date.now() + 10 * 60 * 1000,
-          sentAt: Date.now(),
-          attempts: 0,
-          ip: String(ip || 'unknown').slice(0, 80)
-        };
-        await s.setJSON(`admin-recovery:${username}`, challenge);
-        try {
-          await sendAdminEmergencyRecoveryEmail(user.email, code);
-          await audit(s, username, 'admin-password-recovery-requested', { ip, delivery: 'email' });
-        } catch (mailErr) {
-          await s.delete(`admin-recovery:${username}`).catch(() => {});
-          await audit(s, username, 'admin-password-recovery-email-failed', { ip });
-        }
-      }
-      return json(200, { ok: true, message: 'Якщо для цього адміністратора доступне підтверджене відновлення, на його email надіслано код. Перевір папку «Спам».' });
-    }
-
-    if (action === 'admin-password-recovery-verify') {
-      const username = String(body.username || '').trim().toLowerCase();
-      const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
-      const newPassword = String(body.newPassword || '');
-      const confirmPassword = String(body.confirmPassword || '');
-      if (!/^[a-z0-9_.-]{3,64}$/.test(username)) return json(400, { error: 'Некоректне ім’я користувача.' });
-      if (!/^\d{6}$/.test(code)) return json(400, { error: 'Введи 6-значний код із листа.' });
-      if (newPassword.length < 12 || newPassword.length > 128) return json(400, { error: 'Новий пароль адмінки має містити від 12 до 128 символів.' });
-      if (newPassword !== confirmPassword) return json(400, { error: 'Паролі адмінки не збігаються.' });
-      const ip = getClientIp(event);
-      const rl = await require('./lib/security').rateLimit(s, `admin-recovery-verify:${username}:${ip}`, 8, 15 * 60 * 1000);
-      if (!rl.allowed) return json(429, { error: `Забагато спроб. Спробуй через ${rl.retryAfter} с.` });
-      const user = await s.get(`user:${username}`, { type: 'json' }).catch(() => null);
-      const master = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-      const challenge = await s.get(`admin-recovery:${username}`, { type: 'json' }).catch(() => null);
-      if (!user || !(username === master || user.role === 'admin') || !user.email || user.emailVerified !== true || !challenge) {
-        return json(401, { error: 'Код недійсний або відновлення вже завершено.' });
-      }
-      if (Number(challenge.expiresAt || 0) < Date.now()) {
-        await s.delete(`admin-recovery:${username}`).catch(() => {});
-        return json(401, { error: 'Код прострочений. Запроси новий.' });
-      }
-      if (Number(challenge.attempts || 0) >= 5) {
-        await s.delete(`admin-recovery:${username}`).catch(() => {});
-        return json(429, { error: 'Забагато неправильних кодів. Запроси новий.' });
-      }
-      const globalRl = await protectCodeAttempt(s, 'admin-recovery-verify-global', username, ip, 8, 15 * 60 * 1000);
-      if (!globalRl.allowed) return json(429, { error: `Забагато спроб. Спробуй через ${globalRl.retryAfter} с.` });
-      if (!safeCodeEqual(code, challenge.hash)) {
-        challenge.attempts = Number(challenge.attempts || 0) + 1;
-        await s.setJSON(`admin-recovery:${username}`, challenge);
-        await audit(s, username, 'admin-password-recovery-failed', { ip, attempts: challenge.attempts });
-        return json(401, { error: 'Невірний код.' });
-      }
-      if (user.adminPasswordHash && user.adminPasswordSalt) {
-        const same = Buffer.from(crypto.scryptSync(newPassword, user.adminPasswordSalt, 64));
-        const oldHash = Buffer.from(String(user.adminPasswordHash), 'hex');
-        if (same.length === oldHash.length && crypto.timingSafeEqual(same, oldHash)) return json(400, { error: 'Новий пароль має відрізнятися від попереднього.' });
-      }
-      const salt = crypto.randomBytes(16).toString('hex');
-      user.adminPasswordHash = crypto.scryptSync(newPassword, salt, 64).toString('hex');
-      user.adminPasswordSalt = salt;
-      user.adminPasswordChangedAt = Date.now();
-      user.adminPasswordRecoveredAt = Date.now();
-      await s.setJSON(`user:${username}`, user);
-      await s.delete(`admin-recovery:${username}`).catch(() => {});
-      await deleteAllSessionsForUser(s, user.userId);
-      await audit(s, username, 'admin-password-recovered', { ip, delivery: 'email' });
-      return json(200, { ok: true, message: 'Пароль адмінки відновлено. Усі старі сесії завершено. Увійди знову.' });
-    }
-
     if (action === 'reauth-admin') {
       const token = extractToken(event);
       const sess = await validateSession(s, token, event);
@@ -206,19 +119,19 @@ exports.handler = async (event) => {
       const user = await s.get(`user:${sess.username}`, { type: 'json' }).catch(() => null);
       const master = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
       if (!user || !(sess.username === master || user.role === 'admin')) return json(403, { error: 'Немає доступу' });
-      if (!user.adminPasswordHash || !user.adminPasswordSalt) return json(409, { error: 'Окремий пароль адмінки ще не налаштовано. Спочатку створи його в налаштуваннях безпеки.' , setupRequired: true });
-      if (!user.email || user.emailVerified !== true) return json(409, { error: 'Для 2FA потрібно підтвердити email адміністратора.' });
+      if (!user.email || user.emailVerified !== true) return json(409, { error: 'Для підтвердження потрібен підтверджений email адміністратора.' });
       const ip = getClientIp(event);
       const rl = await require('./lib/security').rateLimit(s, `admin-reauth:${user.userId}:${ip}`, 5, 15 * 60 * 1000);
       if (!rl.allowed) return json(429, { error: `Забагато спроб. Спробуй через ${rl.retryAfter} с.` });
       const password = String(body.password || '');
-      if (!password) return json(400, { error: 'Введи пароль адмінки' });
-      const a = Buffer.from(crypto.scryptSync(password, user.adminPasswordSalt, 64));
-      const b = Buffer.from(String(user.adminPasswordHash || ''), 'hex');
+      if (!password) return json(400, { error: 'Введи пароль акаунта' });
+      // Identity check = the normal account password; the second factor is the email code below.
+      const a = Buffer.from(crypto.scryptSync(password, user.salt, 64));
+      const b = Buffer.from(String(user.hash || ''), 'hex');
       const valid = a.length === b.length && crypto.timingSafeEqual(a, b);
       if (!valid) {
-        await audit(s, user.username, 'admin-reauth-failed', { ip, reason: 'wrong-admin-password' });
-        return json(401, { error: 'Невірний пароль адмінки' });
+        await audit(s, user.username, 'admin-reauth-failed', { ip, reason: 'wrong-account-password' });
+        return json(401, { error: 'Невірний пароль' });
       }
       const code = String(crypto.randomInt(100000, 1000000));
       const codeHash = crypto.createHash('sha256').update(code).digest('hex');
@@ -256,7 +169,7 @@ exports.handler = async (event) => {
       sess.adminStepUpAt = Date.now();
       await s.setJSON(`session:${sessionKey(token)}`, sess);
       await audit(s, user.username, 'admin-2fa-success', { ip, sessionId: sessionId(token) });
-      return json(200, { ok:true, expiresAt: sess.adminStepUpAt + 10 * 60 * 1000 });
+      return json(200, { ok:true, expiresAt: sess.adminStepUpAt + 15 * 60 * 1000 });
     }
 
     if (action === 'resend-admin-2fa') {
@@ -276,94 +189,8 @@ exports.handler = async (event) => {
       return json(200, { ok:true, expiresAt:sess.admin2faChallenge.expiresAt, emailMasked:maskEmail(user.email) });
     }
 
-    if (action === 'setup-admin-password-start') {
-      const token = extractToken(event);
-      const sess = await validateSession(s, token, event);
-      if (!sess || sess.banned) return json(401, { error: 'Сесія недійсна. Увійди ще раз.' });
-      const user = await s.get(`user:${sess.username}`, { type: 'json' }).catch(() => null);
-      const master = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-      if (!user || !(sess.username === master || user.role === 'admin')) return json(403, { error: 'Немає доступу' });
-      if (!user.email || user.emailVerified !== true) return json(409, { error: 'Спочатку підтвердь email адміністратора.' });
-      const currentPassword = String(body.currentPassword || '');
-      const newPassword = String(body.newPassword || '');
-      const confirmPassword = String(body.confirmPassword || '');
-      if (newPassword.length < 12 || newPassword.length > 128) return json(400, { error: 'Пароль адмінки має містити від 12 до 128 символів.' });
-      if (newPassword !== confirmPassword) return json(400, { error: 'Паролі адмінки не збігаються.' });
-      if (!currentPassword) return json(400, { error: 'Введи поточний пароль.' });
-
-      const ip = getClientIp(event);
-      const rl = await require('./lib/security').rateLimit(s, `admin-password-change:${user.userId}:${ip}`, 5, 15 * 60 * 1000);
-      if (!rl.allowed) return json(429, { error: `Забагато спроб. Спробуй через ${rl.retryAfter} с.` });
-
-      // First setup is authorized by the normal account password.
-      // Any subsequent change MUST be authorized by the separate admin password.
-      let validCurrent = false;
-      let authorizationType = 'account-password';
-      if (user.adminPasswordHash && user.adminPasswordSalt) {
-        const a = Buffer.from(crypto.scryptSync(currentPassword, user.adminPasswordSalt, 64));
-        const b = Buffer.from(String(user.adminPasswordHash), 'hex');
-        validCurrent = a.length === b.length && crypto.timingSafeEqual(a, b);
-        authorizationType = 'admin-password';
-      } else {
-        const a = Buffer.from(crypto.scryptSync(currentPassword, user.salt, 64));
-        const b = Buffer.from(String(user.hash || ''), 'hex');
-        validCurrent = a.length === b.length && crypto.timingSafeEqual(a, b);
-      }
-      if (!validCurrent) {
-        await audit(s, user.username, 'admin-password-change-failed', { ip, authorizationType });
-        return json(401, { error: user.adminPasswordHash ? 'Невірний поточний пароль адмінки.' : 'Невірний поточний пароль акаунта.' });
-      }
-
-      // Prevent reusing the same admin password.
-      if (user.adminPasswordHash && user.adminPasswordSalt) {
-        const same = Buffer.from(crypto.scryptSync(newPassword, user.adminPasswordSalt, 64));
-        const oldHash = Buffer.from(String(user.adminPasswordHash), 'hex');
-        if (same.length === oldHash.length && crypto.timingSafeEqual(same, oldHash)) return json(400, { error: 'Новий пароль адмінки має відрізнятися від поточного.' });
-      }
-
-      const salt = crypto.randomBytes(16).toString('hex');
-      const code = String(crypto.randomInt(100000, 1000000));
-      sess.adminPasswordSetup = { hash: crypto.scryptSync(newPassword, salt, 64).toString('hex'), salt, codeHash: crypto.createHash('sha256').update(code).digest('hex'), expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0, authorizationType };
-      await s.setJSON(`session:${sessionKey(token)}`, sess);
-      await sendAdmin2FACodeEmail(user.email, code, 'setup');
-      return json(200, { ok:true, requires2FA:true, emailMasked:maskEmail(user.email), expiresAt:sess.adminPasswordSetup.expiresAt });
-    }
-
-    if (action === 'setup-admin-password-verify') {
-      const token = extractToken(event);
-      const sess = await validateSession(s, token, event);
-      if (!sess || sess.banned) return json(401, { error: 'Сесія недійсна. Увійди ще раз.' });
-      const user = await s.get(`user:${sess.username}`, { type: 'json' }).catch(() => null);
-      const master = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-      if (!user || !(sess.username === master || user.role === 'admin')) return json(403, { error: 'Немає доступу' });
-      const setup = sess.adminPasswordSetup;
-      if (!setup || Number(setup.expiresAt || 0) < Date.now()) return json(401, { error: 'Код налаштування прострочений. Почни налаштування ще раз.' });
-      const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
-      if (setup.attempts >= 5) return json(429, { error: 'Забагато спроб. Почни налаштування ще раз.' });
-      const ip = getClientIp(event);
-      const globalRl = await protectCodeAttempt(s, 'admin-2fa-setup', user.userId, ip, 8, 15 * 60 * 1000);
-      if (!globalRl.allowed) return json(429, { error: `Забагато спроб 2FA. Спробуй через ${globalRl.retryAfter} с.` });
-      if (!safeCodeEqual(code, setup.codeHash)) { setup.attempts += 1; sess.adminPasswordSetup = setup; await s.setJSON(`session:${sessionKey(token)}`, sess); return json(401, { error: 'Невірний код.' }); }
-      const wasConfigured = !!(user.adminPasswordHash && user.adminPasswordSalt);
-      user.adminPasswordHash = setup.hash;
-      user.adminPasswordSalt = setup.salt;
-      user.adminPasswordChangedAt = Date.now();
-      await s.setJSON(`user:${user.username}`, user);
-
-      // Invalidate every other session so a previous admin session cannot keep using the old credential.
-      const sessions = await listSessionsForUser(s, user.userId);
-      for (const other of sessions) {
-        if (other.sessionKey !== sessionKey(token)) await deleteSessionByKey(s, user.userId, other.sessionKey).catch(() => {});
-      }
-      delete sess.adminPasswordSetup;
-      delete sess.adminStepUpAt;
-      delete sess.admin2faChallenge;
-      await s.setJSON(`session:${sessionKey(token)}`, sess);
-      await audit(s, user.username, wasConfigured ? 'admin-password-changed' : 'admin-password-created', { ip:getClientIp(event), authorizationType: setup.authorizationType || (wasConfigured ? 'admin-password' : 'account-password') });
-      return json(200, { ok:true, changed:wasConfigured });
-    }
-
-
+    // ---- Authorization gate: everything below requires a real admin session. ----
+    // Critical actions additionally require a fresh step-up (account password + email code, 15 min).
     const criticalActions = new Set(['revoke-session','revoke-all-sessions','ban-user','unban-user','delete-user','update-email','confirm-admin-email','clear-account-history','set-role','ip-ban','ip-unban','storage-delete-orphans','ai-set-config','ai-set-user','ai-reset-usage','ai-refill-quotes','ai-incidents-clear']);
     const admin = await requireAdmin(event, s, { stepUp: criticalActions.has(action) });
     if (!admin) {
@@ -371,7 +198,7 @@ exports.handler = async (event) => {
       if (!token) return json(401, { error: 'Сесія не знайдена. Увійди в TS_Daily ще раз.', sessionExpired: true });
       return json(403, { error: 'Сесія недійсна або акаунт не має прав адміністратора.', adminAccessDenied: true });
     }
-    if (admin.requiresAdminReauth) return json(428, { error: 'Потрібне повторне підтвердження пароля адміністратора', requiresAdminReauth: true });
+    if (admin.requiresAdminReauth) return json(428, { error: 'Потрібне повторне підтвердження особи', requiresAdminReauth: true });
 
     if (action === 'storage-delete-orphans') { const { blobs } = await s.list({prefix:'file:'}); let deleted=0; for(const b of blobs){const parts=b.key.split(':');const uid=parts[1],id=parts.slice(2).join(':');const list=await s.get(`file-meta:${uid}`,{type:'json'}).catch(()=>[]);if(!Array.isArray(list)||!list.some(x=>x.id===id)){await s.delete(b.key);deleted++;}} await auditAdmin(s,admin,'storage-delete-orphans',{deleted}); return json(200,{ok:true,deleted}); }
 
@@ -381,14 +208,13 @@ exports.handler = async (event) => {
       const integrity = await verifyAuditLog(s);
       const adminEmailVerified = admin.user.emailVerified === true && !!admin.user.email;
       const cronConfigured = !!String(process.env.CRON_SECRET || '').trim();
-      const adminPasswordConfigured = !!(admin.user.adminPasswordHash && admin.user.adminPasswordSalt);
+      const adminPasswordConfigured = true; // step-up now uses the normal account password + email code
       const admin2faConfigured = adminEmailVerified && adminPasswordConfigured;
       const storeOk = Array.isArray(auditLog);
 
       checks.push({ id:'storage', label:'Netlify Blobs / сховище', status:storeOk?'PASS':'FAIL', detail:storeOk?'Сховище доступне для читання.':'Не вдалося прочитати службові дані.' });
       checks.push({ id:'audit', label:'Цілісність журналу адміністратора', status:integrity.valid?'PASS':'FAIL', detail:integrity.valid?`Перевірено записів: ${integrity.count || 0}.`:`Порушення біля запису ${integrity.brokenId || 'невідомо'}.` });
       checks.push({ id:'admin-email', label:'Підтверджена пошта адміністратора', status:adminEmailVerified?'PASS':'WARN', detail:adminEmailVerified?'Пошта підтверджена та доступна для 2FA/відновлення.':'Потрібна підтверджена пошта адміністратора.' });
-      checks.push({ id:'admin-password', label:'Окремий пароль адмінки', status:adminPasswordConfigured?'PASS':'WARN', detail:adminPasswordConfigured?'Окремий пароль налаштований.':'Пароль адмінки ще не налаштований.' });
       checks.push({ id:'cron', label:'CRON_SECRET', status:cronConfigured?'PASS':'FAIL', detail:cronConfigured?'Секрет налаштований (значення не показується).':'CRON_SECRET обов’язковий для захисту cron endpoint.' });
       checks.push({ id:'session-cookie', label:'HttpOnly session cookie', status:'PASS', detail:'Сервер використовує __Host-ts_session з Secure, HttpOnly та SameSite=Lax.' });
       checks.push({ id:'device-binding', label:'Прив’язка сесії до пристрою', status:'PASS', detail:'Сесія перевіряє deviceId та User-Agent.' });

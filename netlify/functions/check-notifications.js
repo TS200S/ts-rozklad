@@ -136,6 +136,28 @@ async function processUser(s, userId, dayIdx, curMins, dateKey) {
     }
   }
 
+  // Exams, credits, consultations and teaching practice get their own reminders
+  // (evening before + morning of). Uses data already loaded above: no extra reads.
+  const EVENT_TYPES = ['exam', 'credit', 'consult', 'teachprac'];
+  const EVENT_NAMES = { exam: 'Екзамен', credit: 'Залік', consult: 'Консультація', teachprac: 'Педпрактика' };
+  if (data.eventReminders !== false) {
+    const [ey, emo, ed] = dateKey.split('-').map(Number);
+    const tomorrowKey = new Date(Date.UTC(ey, emo - 1, ed + 1)).toISOString().slice(0, 10);
+    const subjName = (sl) => ((data.subjects || []).find(x => x.id === sl.subjId) || { name: 'Подія' }).name;
+    if (curMins >= 480 && curMins <= 489) {
+      for (const sl of slots) {
+        if (!sl || !EVENT_TYPES.includes(sl.type)) continue;
+        reminders.push({ key: `event:${sl.id || sl.subjId}:${sl.time}:day`, title: `🎓 Сьогодні: ${EVENT_NAMES[sl.type]}`, body: `${subjName(sl)} о ${sl.time}` });
+      }
+    }
+    if (curMins >= 1080 && curMins <= 1089 && Array.isArray(data.oneOffLessons)) {
+      for (const sl of data.oneOffLessons) {
+        if (!sl || sl.date !== tomorrowKey || !EVENT_TYPES.includes(sl.type)) continue;
+        reminders.push({ key: `event:${sl.id || sl.subjId}:${sl.time}:eve`, title: `📅 Завтра: ${EVENT_NAMES[sl.type]}`, body: `${subjName(sl)} о ${sl.time}. Підготуйся ввечері.` });
+      }
+    }
+  }
+
   // Free, rule-based daily summary - reuses the same push pipeline as lesson
   // and note reminders, so it costs nothing extra (no Groq call). Fires once
   // per day in a short morning window, and only when there's something
