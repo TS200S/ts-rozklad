@@ -5,11 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>TS_Daily</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#0e1015">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TS_Daily">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;500;600;700;800;900&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>
+(function(){try{var d=document.documentElement,c=JSON.parse(localStorage.getItem('ts_cfg')||'{}');
+d.setAttribute('data-theme',c.theme||'blue');
+if(c.theme==='custom'&&c.customColor){d.style.setProperty('--accent',c.customColor);d.style.setProperty('--accent2',c.customColor);}
+window.__tsName=localStorage.getItem('ts_nickname')||c.name||'';
+if(localStorage.getItem('ts_nosplash')==='1'||sessionStorage.getItem('ts_cold')==='1')d.classList.add('no-splash');
+else{sessionStorage.setItem('ts_cold','1');if(['wave','katana','eye','bar'].indexOf(c.splashAnim)>-1&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){d.classList.add('intro-cv');setTimeout(function(){d.classList.remove('intro-cv')},2600)}}}catch(e){}})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;500;600;700;800;900&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(reg=>{
@@ -24,9 +32,9 @@ if('serviceWorker' in navigator){
 </script>
 <style>
 :root{
-  --bg:#080a10;--bg2:#0d1020;--bg3:#131828;--bg4:#1a2035;
-  --border:#1e2540;--border2:#2a3355;
-  --text:#e8eef8;--text2:#98a8c8;--text3:#5a6888;--text4:#3a4560;
+  --bg:#0e1015;--bg2:#12151c;--bg3:#171a23;--bg4:#1d212c;
+  --border:#262b38;--border2:#323a4d;
+  --text:#e9ecf3;--text2:#aab2c5;--text3:#7a8298;--text4:#565e73;
   --accent:#2563eb;--accent2:#60a5fa;
   --glow:rgba(37,99,235,0.35);
   --danger:#ef4444;--warn:#f59e0b;--success:#10b981;
@@ -34,9 +42,9 @@ if('serviceWorker' in navigator){
   --warn-bg:rgba(245,158,11,0.12);--success-bg:rgba(16,185,129,0.12);
   --shadow:0 8px 32px rgba(0,0,0,.6);
   --shadow-hover:0 16px 48px rgba(37,99,235,0.2);
-  --radius:16px;
-  --font:'Exo 2',sans-serif;
-  --font-title:'Orbitron',sans-serif;
+  --radius:14px;--ease:cubic-bezier(.2,.8,.2,1);
+  --font:'Onest',system-ui,sans-serif;
+  --font-title:'Onest',system-ui,sans-serif;
   --font-mono:'JetBrains Mono',monospace;
 }
 [data-theme="green"] {--accent:#00d68f;--accent2:#4ade80;--glow:rgba(0,214,143,0.3);}
@@ -47,6 +55,7 @@ if('serviceWorker' in navigator){
 [data-theme="red"]   {--accent:#ef4444;--accent2:#f87171;--glow:rgba(239,68,68,0.3);}
 [data-theme="yellow"]{--accent:#facc15;--accent2:#fde047;--glow:rgba(250,204,21,0.3);}
 [data-theme="lime"]  {--accent:#a3e635;--accent2:#bef264;--glow:rgba(163,230,53,0.3);}
+[data-theme="cozy"]{--bg:#1a1613;--bg2:#201b17;--bg3:#271f1a;--bg4:#2f261f;--border:#3a2f27;--border2:#4a3c31;--text:#f1e6d8;--text2:#c2ae96;--text3:#a9967f;--text4:#7a6853;--accent:#e0a458;--accent2:#f0c387;--glow:rgba(224,164,88,.3);--accent-bg:rgba(224,164,88,.14);}
 [data-theme="white"] {--bg:#f0f2f8;--bg2:#fff;--bg3:#e8eaf2;--bg4:#dde0ee;--border:#dde0ee;--border2:#c8ccde;--text:#1a1c27;--text2:#444;--text3:#888;--text4:#aaa;--shadow:0 8px 32px rgba(0,0,0,.12);--shadow-hover:0 16px 48px rgba(0,0,0,.18);}
 
 [data-font="syne"]  {--font:'Syne',sans-serif;}
@@ -102,74 +111,15 @@ body.grad-text #clock.no-grad{background:none!important;-webkit-background-clip:
 /* ===== TAB ANIMATIONS ===== */
 .content>div{animation:none;}
 body.tab-fade  .content>div:not(.hidden){animation:tabFadeIn .25s ease;}
-body.tab-slide .content>div:not(.hidden){animation:tabSlideIn .25s cubic-bezier(.4,0,.2,1);}
+body.tab-slide .content>div:not(.hidden){animation:tabSlideIn .2s var(--ease);}
 body.tab-zoom  .content>div:not(.hidden){animation:tabZoomIn .2s cubic-bezier(.34,1.56,.64,1);}
 @keyframes tabFadeIn{from{opacity:0}to{opacity:1}}
-@keyframes tabSlideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tabSlideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes tabZoomIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-
-/* ===== SPLASH ===== */
-#splash,.splash-preview-wrap{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 40%,#0a1530 0%,#04060e 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:splashOut .6s ease-in-out 2.8s forwards;}
-@keyframes splashOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05);pointer-events:none;visibility:hidden}}
-.splash-logo{width:150px;height:150px;object-fit:contain;animation:splashLogoIn 1s cubic-bezier(.16,1,.3,1) .2s both;filter:drop-shadow(0 0 40px var(--accent)) drop-shadow(0 0 80px var(--glow));position:relative;z-index:2;}
-@keyframes splashLogoIn{0%{opacity:0;transform:perspective(900px) scale(.4) rotateY(-35deg) rotateX(12deg)}60%{transform:perspective(900px) scale(1.04) rotateY(6deg) rotateX(-3deg)}100%{opacity:1;transform:perspective(900px) scale(1) rotateY(0) rotateX(0)}}
-.splash-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,var(--glow) 0%,transparent 72%);animation:splashGlowPulse 3.4s cubic-bezier(.16,1,.3,1) .05s both;pointer-events:none;}
-@keyframes splashGlowPulse{0%{opacity:0;transform:scale(.25)}45%{opacity:1}100%{opacity:.45;transform:scale(1.7)}}
-.splash-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
-.splash-particles span{position:absolute;bottom:38%;width:4px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent),0 0 20px var(--glow);opacity:0;animation:splashParticleUp 3.4s ease-in infinite;}
-.splash-particles span:nth-child(1){left:24%;animation-delay:.35s}
-.splash-particles span:nth-child(2){left:39%;animation-delay:1.05s}
-.splash-particles span:nth-child(3){left:50%;animation-delay:.1s}
-.splash-particles span:nth-child(4){left:63%;animation-delay:1.35s}
-.splash-particles span:nth-child(5){left:77%;animation-delay:.7s}
-.splash-particles span:nth-child(6){left:58%;animation-delay:1.85s}
-@keyframes splashParticleUp{0%{opacity:0;transform:translateY(0) scale(.5)}12%{opacity:.9}75%{opacity:.35}100%{opacity:0;transform:translateY(-230px) scale(1.1)}}
-.splash-title{font-family:'Orbitron',sans-serif;font-size:30px;font-weight:900;letter-spacing:6px;color:#fff;margin-top:22px;animation:splashTextIn .8s cubic-bezier(.16,1,.3,1) .9s both;text-shadow:0 0 30px var(--accent);}
-@keyframes splashTextIn{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
-.splash-sub{font-size:11px;letter-spacing:4px;color:#3a4560;font-weight:700;text-transform:uppercase;margin-top:7px;animation:splashTextIn .7s ease 1.2s both;}
-.splash-bar-wrap{width:130px;height:2px;background:#1e2540;border-radius:1px;margin-top:36px;overflow:hidden;animation:splashTextIn .5s ease 1.5s both;}
-.splash-bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:splashBarFill 1.6s cubic-bezier(.16,1,.3,1) 1.6s forwards;}
-
-.splash-dim{position:absolute;inset:0;background:#000;z-index:5;pointer-events:none;animation:splashDimOut 1.6s cubic-bezier(.16,1,.3,1) .25s forwards;}
-@keyframes splashDimOut{0%{opacity:.92}100%{opacity:0}}
-.splash-curtain{position:absolute;top:0;bottom:0;width:52%;background:#020308;z-index:10;pointer-events:none;}
-.splash-curtain.l{left:0;box-shadow:10px 0 30px var(--glow);animation:curtainL 1.1s cubic-bezier(.76,0,.24,1) .15s forwards;}
-.splash-curtain.r{right:0;box-shadow:-10px 0 30px var(--glow);animation:curtainR 1.1s cubic-bezier(.76,0,.24,1) .15s forwards;}
-@keyframes curtainL{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
-@keyframes curtainR{0%{transform:translateX(0)}100%{transform:translateX(100%)}}
-
-/* ---- Launch animation variants ---- */
-[data-splash="spin"] .splash-logo{animation:splashSpinIn 1s cubic-bezier(.22,1,.36,1) .2s both!important;}
-@keyframes splashSpinIn{0%{opacity:0;transform:scale(.2) rotate(-340deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
-[data-splash="slide"] .splash-logo{animation:splashSlideIn .8s cubic-bezier(.22,1,.36,1) .2s both!important;}
-@keyframes splashSlideIn{0%{opacity:0;transform:translateY(70px) scale(.85)}100%{opacity:1;transform:translateY(0) scale(1)}}
-[data-splash="slide"] .splash-title{animation:splashSlideText .6s cubic-bezier(.22,1,.36,1) .85s both!important;}
-@keyframes splashSlideText{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:translateY(0)}}
-[data-splash="pulse"] .splash-logo{animation:splashPulseIn .8s cubic-bezier(.34,1.56,.64,1) .2s both,splashPulseGlow 1.4s ease-in-out 1.1s infinite!important;}
-@keyframes splashPulseIn{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
-@keyframes splashPulseGlow{0%,100%{filter:drop-shadow(0 0 40px var(--accent)) drop-shadow(0 0 80px var(--glow))}50%{filter:drop-shadow(0 0 65px var(--accent)) drop-shadow(0 0 120px var(--glow))}}
-
-[data-splash="blur"] .splash-logo{animation:splashBlurIn 1.2s cubic-bezier(.22,1,.36,1) .1s both!important;}
-@keyframes splashBlurIn{0%{opacity:0;filter:blur(24px);transform:scale(1.35)}100%{opacity:1;filter:blur(0) drop-shadow(0 0 40px var(--accent)) drop-shadow(0 0 80px var(--glow));transform:scale(1)}}
-[data-splash="blur"] .splash-title{animation:splashBlurText 1s cubic-bezier(.22,1,.36,1) .55s both!important;}
-@keyframes splashBlurText{0%{opacity:0;filter:blur(10px);letter-spacing:24px}100%{opacity:1;filter:blur(0);letter-spacing:6px}}
-[data-splash="blur"] .splash-sub{animation:splashTextIn .7s ease 1.1s both!important;}
-
-[data-splash="neon"] .splash-logo{animation:splashNeonFade .25s ease .2s both,splashNeonFlicker 1.6s ease .45s both!important;}
-@keyframes splashNeonFade{0%{opacity:0}100%{opacity:1}}
-@keyframes splashNeonFlicker{0%,18%,22%,25%,53%,57%,100%{filter:drop-shadow(0 0 40px var(--accent)) drop-shadow(0 0 90px var(--glow))}20%,24%,55%{filter:drop-shadow(0 0 4px var(--accent))}}
-[data-splash="neon"] .splash-title{animation:splashNeonFade .25s ease .5s both,splashNeonTextFlicker 1.6s ease .75s both!important;color:#fff!important;}
-@keyframes splashNeonTextFlicker{0%,18%,22%,25%,53%,57%,100%{text-shadow:0 0 10px var(--accent),0 0 30px var(--accent),0 0 60px var(--accent)}20%,24%,55%{text-shadow:0 0 2px var(--accent)}}
-[data-splash="neon"] .splash-sub{animation:splashTextIn .7s ease 1.2s both!important;}
-
-[data-splash="glitch"] .splash-logo{animation:splashSpinIn 1s cubic-bezier(.22,1,.36,1) .2s both!important;}
-[data-splash="glitch"] .splash-title{animation:splashTextIn .5s ease .85s both,splashGlitch 2.4s ease infinite 1.4s!important;}
-@keyframes splashGlitch{0%,88%,100%{text-shadow:0 0 30px var(--accent);transform:translate(0)}90%{text-shadow:-3px 0 #ff2d55,3px 0 #00e5ff;transform:translate(-2px,0)}92.5%{text-shadow:3px 0 #ff2d55,-3px 0 #00e5ff;transform:translate(2px,0)}95%{text-shadow:0 0 30px var(--accent);transform:translate(0)}}
 
 /* ---- Tactile press feedback for a smoother, more responsive feel ---- */
 button,.card,.aitem-wrap,.theme-btn,.vtbtn,.tab-btn,.btn-g,.edaybtn,.cs-btn,.cal-nav,.addbtn,.savebtn,.ibtn{-webkit-tap-highlight-color:transparent;}
 button:active,.card:active,.aitem-wrap:active,.theme-btn:active,.vtbtn:active,.tab-btn:active,.btn-g:active,.edaybtn:active,.cs-btn:active,.cal-nav:active,.addbtn:active,.savebtn:active{transform:scale(.95);transition:transform .1s cubic-bezier(.22,1,.36,1)!important;}
-@keyframes splashBarFill{0%{width:0}100%{width:100%}}
 
 /* ===== UPDATE / OFFLINE BANNERS ===== */
 #update-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:500;background:linear-gradient(90deg,#1e3a1e,#1a3a10);border-bottom:1px solid var(--success);padding:10px 16px;animation:slideDown .4s ease;}
@@ -556,21 +506,312 @@ table.ai-t tr:last-child td{border-bottom:none}
 @keyframes notePulse{0%,100%{box-shadow:0 0 0 rgba(245,158,11,0)}50%{box-shadow:0 0 18px rgba(245,158,11,.16)}}
 
 </style>
+<style>
+/* ===== TS_Daily design system v6 (Linear-like) ===== */
+html{background:var(--bg)}
+button,.card,.sec-card,.tab-btn,.vtbtn,.btn-g,.btn-b,.btn-y,.savebtn,.addbtn,.mbsave,.mbcancel{transition:transform .16s var(--ease),background-color .18s,border-color .18s,color .18s,opacity .18s}
+button:active,.card.clickable:active,.aitem-head:active{transform:scale(.98)!important}
+.card{background:var(--bg2);box-shadow:none;border-color:var(--border)}
+.card:hover,.aitem-wrap:hover{transform:none;box-shadow:none;border-color:var(--border2)}
+.aitem-wrap,.sec-card,.ecard,.cal-grid-wrap,.cal-detail,.hl-card{box-shadow:none;background:var(--bg2)}
+.sbar{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.sbar-active{animation:none;box-shadow:0 0 36px -14px var(--success)}
+.logo-title,.lock-title,.s-title{letter-spacing:-.01em}
+.logo-sub{font-family:var(--font);letter-spacing:1.5px}
+.badge,.dname,.sec-title,.fl,.hl-title{font-family:var(--font)}
+.fi,.fsel,.sec-input,.sinput,.lock-input,.email-input,.sec-input{background:var(--bg);border:1px solid var(--border);border-radius:10px;transition:border-color .18s,box-shadow .18s}
+.fi:focus,.fsel:focus,.sec-input:focus,.sinput:focus,.lock-input:focus,.email-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.hdr-chip{border:1px solid var(--border);border-radius:9px;padding:6px 11px;color:var(--text2);font-weight:500;font-size:12.5px;background:var(--bg3);margin-top:2px}
+.hdr-chip:hover{color:var(--text);border-color:var(--border2)}
+/* modals */
+.overlay:not(.hidden){animation:dsFade .2s ease}
+.overlay:not(.hidden) .modal{animation:dsSheet .3s var(--ease)}
+.overlay{backdrop-filter:blur(6px)}
+@keyframes dsFade{from{opacity:0}}
+@keyframes dsSheet{from{opacity:0;transform:translateY(24px)}}
+.modal{background:var(--bg2);border-color:var(--border)}
+/* splash */
+#splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s var(--ease),transform .5s var(--ease)}
+#splash.out{opacity:0;transform:scale(1.05);pointer-events:none}
+.no-splash #splash{display:none}
+.sp-sq{width:76px;height:76px;border-radius:22px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:28px;font-weight:700;border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 40px -10px var(--accent)}
+#splash h1{font-size:26px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+#splash p{color:var(--text3);font-size:13px;min-height:19px}
+.sp-hi{position:absolute;bottom:80px;color:var(--text4);font-size:13px}
+.sp-bar{position:absolute;bottom:56px;width:120px;height:2px;background:var(--border);border-radius:2px;overflow:hidden}
+.sp-bar i{display:block;height:100%;width:0;background:var(--accent);animation:spbar .95s var(--ease) forwards}
+@keyframes spbar{to{width:100%}}
+/* login */
+#lock-screen{background:var(--bg)}
+.lock-box{border-radius:20px;padding:30px 26px;max-width:380px;background:var(--bg2);border-color:var(--border)}
+.lock-ico{font-size:34px}
+.lock-btn{background:var(--accent);border-radius:10px;font-weight:600}
+.lock-input{text-align:left;letter-spacing:0;font-family:var(--font);font-size:15px;padding:12px 14px}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}
+.otp input{height:50px;text-align:center;font-family:var(--font-mono);font-size:21px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:0;width:100%;transition:border-color .18s,box-shadow .18s}
+.otp input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.meter{display:flex;gap:4px;margin:-2px 0 8px}.meter i{flex:1;height:3px;border-radius:2px;background:var(--border);transition:background .2s}
+.meter i.s{background:var(--warn)}.meter i.g{background:var(--success)}
+/* toasts */
+#toasts{position:fixed;right:16px;bottom:16px;z-index:10050;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;max-width:min(360px,calc(100vw - 32px));background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-left:3px solid var(--accent);border-radius:11px;padding:10px 14px;font-size:13px;font-weight:500;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(10px);transition:opacity .22s var(--ease),transform .22s var(--ease);cursor:pointer}
+.toast.in{opacity:1;transform:none}
+.toast.ok{border-left-color:var(--success)}.toast.err{border-left-color:var(--danger)}.toast.warn{border-left-color:var(--warn)}
+/* appearance popover */
+.viewpop{position:fixed;top:56px;right:14px;z-index:400;width:262px;background:var(--bg2);border:1px solid var(--border2);border-radius:14px;padding:14px;box-shadow:0 16px 48px rgba(0,0,0,.4);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;pointer-events:none;visibility:hidden;transition:opacity .18s var(--ease),transform .18s var(--ease),visibility 0s .18s}
+.viewpop.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .18s var(--ease),transform .18s var(--ease)}
+.viewpop h4{font-size:12px;color:var(--text3);font-weight:600;margin:0 0 9px}
+.vp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vp-grid button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;color:var(--text3);padding:6px 0;border-radius:9px;border:1px solid transparent}
+.vp-grid button i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.vp-grid button.on{border-color:var(--accent);color:var(--text)}
+.vp-c{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text2)}
+.vp-c input{width:34px;height:34px;border:1px solid var(--border);border-radius:9px;background:none;padding:0;cursor:pointer}
+/* offline + AI */
+#offline-bar{background:var(--bg3);border:1px solid var(--warn);border-radius:12px;font-weight:600}
+#ai-chat-panel{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:color-mix(in srgb,var(--bg2) 94%,transparent)}
+.mnav,.msheet,.msheet-bg{display:none}
+/* desktop: sidebar */
+@media(min-width:821px){
+.header{padding:0 18px;z-index:70;background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.glass .header,body.anim-bg .header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg2)!important}
+.header-top{height:60px;margin:0;align-items:center}
+.tabs{position:fixed;left:0;top:60px;bottom:0;width:232px;flex-direction:column;gap:2px;padding:14px 10px;overflow-y:auto;background:var(--bg2);border-right:1px solid var(--border);box-shadow:none;z-index:60;-webkit-mask-image:none!important;mask-image:none!important}
+.tab-btn{flex-direction:row;justify-content:flex-start;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:9px;font-size:13.5px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--text3);position:relative}
+.tab-btn:hover{background:var(--bg3);color:var(--text)}
+.tab-btn.active{background:var(--accent-bg);color:var(--accent2);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:9px}
+.tab-ico{width:18px;height:18px}.tab-btn.active .tab-ico{filter:none;transform:none}
+.tab-btn[data-tab=today]{order:1}.tab-btn[data-tab=week]{order:2}.tab-btn[data-tab=notes]{order:3}.tab-btn[data-tab=health]{order:4}
+.tab-btn[data-tab=all]{order:5;margin-top:18px}.tab-btn[data-tab=all]::before{content:'';position:absolute;left:10px;right:10px;top:-10px;height:1px;background:var(--border)}
+.tab-btn[data-tab=subjects]{order:6}.tab-btn[data-tab=calendar]{order:7}.tab-btn[data-tab=lectures]{order:8}.tab-btn[data-tab=edit]{order:9}.tab-btn[data-tab=help]{order:10}.tab-btn[data-tab=settings]{order:11}
+.content{margin:0 0 0 232px;max-width:none;padding:22px 28px 60px}
+.content>div{max-width:720px}
+.overlay{align-items:center}.modal{border-radius:18px;border:1px solid var(--border)}
+}
+/* mobile: bottom tab bar + sheet */
+@media(max-width:820px){
+.tabs{display:none}
+.header{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 0}.header-top{margin-bottom:10px}
+.content{padding:14px 14px calc(96px + env(safe-area-inset-bottom,0px))}
+.mnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:240;background:color-mix(in srgb,var(--bg2) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:20px;padding:6px}
+.mn-b{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;min-height:52px;border-radius:14px;color:var(--text3);font-size:10.5px;font-weight:500}
+.mn-b svg,.mn-b .tab-ico{width:22px;height:22px}
+.mn-b.on{background:var(--accent-bg);color:var(--accent2)}
+.msheet-bg{display:block;position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s ease}
+.msheet-bg.open{opacity:1;pointer-events:auto}
+.msheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:260;background:var(--bg2);border:1px solid var(--border);border-bottom:0;border-radius:22px 22px 0 0;padding:10px 14px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .3s var(--ease);visibility:hidden}
+.msheet.open{transform:none;visibility:visible}
+.msheet-h{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 14px}
+.msheet-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ms-b{display:flex;align-items:center;gap:10px;padding:13px 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);color:var(--text2);font-size:13.5px;font-weight:500}
+.ms-b .tab-ico{width:18px;height:18px}.ms-b.on{border-color:var(--accent);color:var(--accent2)}
+#ai-avatar-btn{bottom:calc(92px + env(safe-area-inset-bottom,0px));right:14px}
+#offline-bar{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+#toasts{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;right:12px;left:12px;align-items:stretch}
+.toast{transform:translateY(-10px);max-width:none}
+.viewpop{top:calc(52px + env(safe-area-inset-top,0px))}
+input,select,textarea,.fi,.fsel,.sec-input,.sinput,.lock-input,.email-input{font-size:16px!important}
+}
+@media(prefers-reduced-motion:reduce){.toast,.viewpop,.msheet,.msheet-bg,#splash{transition:none}.sp-bar i{animation:none;width:100%}}
+/* ===== Bento ===== */
+.content>div{margin-left:auto;margin-right:auto}
+#tab-today{max-width:1400px!important}
+.bento{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:84px;grid-auto-flow:dense;gap:12px}
+.tile{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;min-width:0;min-height:0;overflow:hidden;transition:border-color .18s}
+.tile:hover{border-color:var(--border2)}
+.tile .in{height:100%;overflow:auto;scrollbar-width:thin}
+.tile h2{font-size:12.5px;font-weight:600;color:var(--text3);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile h2 span{font-weight:500;color:var(--text3)}
+.bt-lnk{font-size:12px;color:var(--accent2);font-weight:600}
+.bt-h{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:8px 0 3px;line-height:1.15}
+.bt-mu{color:var(--text3);font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bt-mu b{font-weight:600}
+.bt-live{display:inline-flex;gap:7px;align-items:center;color:var(--success);font-weight:600;font-size:12.5px}
+.bt-live i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:btPulse 1.6s ease-in-out infinite}
+.bt-live.y{color:var(--warn)}.bt-live.b{color:var(--accent2)}
+@keyframes btPulse{50%{opacity:.25}}
+.bt-big0{font-size:34px;line-height:1;margin-bottom:6px}
+.bt-bar{height:6px;border-radius:4px;background:var(--bg4);margin:14px 0 8px;overflow:hidden}.bt-bar b{display:block;height:100%;border-radius:4px;background:var(--success);transition:width .6s var(--ease)}.bt-bar.a b{background:var(--accent)}
+.bt-row{display:flex;justify-content:space-between;gap:8px;color:var(--text3);font-size:12.5px}.bt-row b{color:var(--text);font-weight:600}
+.bt-big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1}.bt-big small{font-size:14px;color:var(--text3);font-weight:500;letter-spacing:0}
+.bt-nx{margin-top:12px;padding:9px 11px;border-radius:10px;background:var(--bg3);font-size:13px;color:var(--text2)}.bt-nx b{color:var(--text);font-weight:600}
+.tile .btn-row{margin-top:14px}
+.bt-now.st-on{border-color:color-mix(in srgb,var(--success) 40%,var(--border));background:radial-gradient(120% 90% at 0 0,color-mix(in srgb,var(--success) 12%,transparent),transparent 60%),var(--bg2);box-shadow:0 0 36px -14px var(--success)}
+.bt-now.st-break{border-color:color-mix(in srgb,var(--warn) 40%,var(--border))}.bt-now.st-next{border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+.bt-msg{display:flex;gap:12px;align-items:center;height:100%}.bt-msg>span{font-size:24px}.bt-msg b{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text4)}.bt-msg p{font-size:13.5px;color:var(--text2);line-height:1.4;margin-top:2px}
+.bt-ls{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg3);margin-bottom:6px;position:relative}
+.bt-ls i{position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px}.bt-ls .n{color:var(--text4);font-family:var(--font-mono);font-size:12px;width:14px;text-align:center}
+.bt-ls .m{flex:1;min-width:0}.bt-ls b{display:block;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt-ls small{color:var(--text3);font-size:12px}.bt-ls em{font-style:normal;font-size:12px;font-weight:600}.bt-ls.done{opacity:.55}
+.bt-it{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--border);cursor:pointer}.bt-it:first-of-type{border-top:0}
+.bt-it i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}.bt-it span{flex:1;min-width:0;font-size:13.5px}.bt-it em{font-style:normal;color:var(--text3);font-size:12px;white-space:nowrap}
+.bt-w{display:flex;gap:5px;margin:2px 0 12px}.bt-w button{flex:1;height:30px;border-radius:7px;background:var(--bg4);border:1px solid var(--border)}.bt-w button.f{background:var(--accent-bg);border-color:var(--accent)}
+.bt-bars{display:flex;align-items:flex-end;gap:8px;height:calc(100% - 34px);min-height:60px}.bt-bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;font-size:11px;color:var(--text4)}.bt-bars i{width:100%;border-radius:5px;background:var(--bg4)}.bt-bars .t i{background:var(--accent)}
+.bt-pt{font-family:var(--font-mono);font-size:44px;letter-spacing:-.02em;line-height:1}
+.bt-pm{display:flex;gap:6px;margin:10px 0 12px}.bt-pm button{border:1px solid var(--border);border-radius:8px;padding:3px 10px;color:var(--text3);font-size:12.5px}.bt-pm button.on{background:var(--accent-bg);color:var(--accent2);border-color:transparent}
+/* edit mode */
+.bt-chrome,.bt-rz{display:none}
+.bt-bar2{display:none}
+.bt-tray{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 12px;color:var(--text3);font-size:13px}
+.edit .tile{border-style:dashed;border-color:var(--accent);user-select:none;-webkit-user-select:none}
+.edit .tile .in{pointer-events:none;opacity:.5}
+.edit .bt-chrome{display:flex;gap:4px;position:absolute;top:8px;right:8px;z-index:4}
+.bt-b{width:30px;height:30px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);display:grid;place-items:center;color:var(--text2);touch-action:none;font-size:14px}
+.bt-b[data-act=drag]{cursor:grab}.bt-b:hover{border-color:var(--accent);color:var(--text)}
+.edit .bt-rz{display:block;position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;touch-action:none;z-index:4;background:linear-gradient(135deg,transparent 52%,var(--accent) 52% 60%,transparent 60% 72%,var(--accent) 72% 80%,transparent 80%)}
+.tile.bt-drag{position:absolute;left:0;top:0;z-index:30;pointer-events:none;opacity:.93;box-shadow:0 26px 60px -14px rgba(0,0,0,.6);transition:none;will-change:transform}
+.tile.bt-drag.bt-resz{transition:transform .18s var(--ease)}
+.tile.bt-drag.bt-settle{transition:transform .2s var(--ease),width .2s var(--ease),height .2s var(--ease),box-shadow .2s,opacity .2s;box-shadow:none;opacity:1}
+.bt-ghost{border:1.5px dashed var(--accent);border-radius:var(--radius);background:var(--accent-bg);min-height:0}
+.tile.bt-out{opacity:0;transform:scale(.96);transition:opacity .16s,transform .16s}
+.tile.bt-new{animation:btIn .26s var(--ease)}@keyframes btIn{from{opacity:0;transform:scale(.96)}}
+body.bt-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
+#bento-btn{display:none}body.on-today #bento-btn{display:inline-block}
+@media(min-width:821px){.bt-bar2{display:none!important}}
+@media(max-width:820px){
+ #bento-btn{display:none!important}
+ .bt-bar2{display:flex;justify-content:flex-end;margin-bottom:10px}
+ .bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}
+ .tile .in{height:auto;overflow:visible}.tile{min-height:104px}
+ .bt-h{font-size:22px}
+}
+/* fixes */
+.mn-b{background:none;border:0}
+.bt-lnk{background:none;border:0;padding:0}
+.edit .tile h2{padding-right:72px}
+@media(min-width:821px){body.on-today .content{padding:18px 28px 16px}}
+@media(max-width:820px){.mnav{background:color-mix(in srgb,var(--bg2) 97%,transparent)}}
+/* ===== v1.3 ===== */
+.vp-grid button{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:10.5px}
+.vp-grid button.on{border-color:var(--accent);color:var(--text)}
+.cbx{position:relative}.cbx-in{width:100%}
+.cbx-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;max-height:230px;overflow:auto;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:5px;box-shadow:0 14px 36px rgba(0,0,0,.4);opacity:0;transform:translateY(-4px);pointer-events:none;visibility:hidden;transition:opacity .14s var(--ease),transform .14s var(--ease),visibility 0s .14s}
+.cbx.open .cbx-list{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .14s var(--ease),transform .14s var(--ease)}
+.cbx-o{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;color:var(--text2)}
+.cbx-o i{width:8px;height:8px;border-radius:50%;flex:none}
+.cbx-o.act{background:var(--accent-bg);color:var(--text)}.cbx-o.sel span{font-weight:600;color:var(--text)}
+.cbx-e{padding:12px;color:var(--text3);font-size:13px;text-align:center}
+.cmdk{position:fixed;inset:0;z-index:600;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 0;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;visibility:hidden;transition:opacity .16s ease,visibility 0s .16s}
+.cmdk.open{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .16s ease}
+.cmdk-box{width:min(600px,100%);background:var(--bg2);border:1px solid var(--border2);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.5);overflow:hidden;transform:translateY(-8px) scale(.985);transition:transform .2s var(--ease)}
+.cmdk.open .cmdk-box{transform:none}
+#cmdk-in{width:100%;background:none;border:0;border-bottom:1px solid var(--border);padding:16px 18px;font-size:16px;color:var(--text);outline:none;font-family:var(--font)}
+.cmdk-list{max-height:min(52vh,420px);overflow:auto;padding:6px}
+.cmdk-g{font-size:11px;font-weight:600;color:var(--text4);text-transform:uppercase;letter-spacing:.8px;padding:10px 10px 5px}
+.cmdk-i{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:9px;font-size:14px;color:var(--text2);cursor:pointer}
+.cmdk-i small{color:var(--text4);font-size:12px}.cmdk-i.on{background:var(--accent-bg);color:var(--text)}
+.cmdk-e{padding:22px;text-align:center;color:var(--text3)}
+.cmdk-foot{display:flex;gap:16px;padding:9px 16px;border-top:1px solid var(--border);color:var(--text4);font-size:11.5px}
+@media(max-width:820px){.cmdk{padding-top:8vh}}
+/* empty state */
+.es{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:44px 20px;border:1px dashed var(--border2);border-radius:var(--radius);color:var(--text3)}
+.es-i{width:52px;height:52px;border-radius:50%;background:var(--accent-bg);display:grid;place-items:center;font-size:22px;margin-bottom:6px}
+.es b{color:var(--text);font-size:15px;font-weight:600}.es p{font-size:13px;max-width:300px}.es button{margin-top:10px}
+/* help */
+.hp{display:grid;gap:12px}
+.hp-h{padding:20px 22px;border:1px solid var(--border);border-radius:var(--radius);background:radial-gradient(120% 140% at 0 0,var(--accent-bg),transparent 60%),var(--bg2)}
+.hp-h h1{font-size:22px;letter-spacing:-.02em}.hp-h p{color:var(--text3);margin-top:4px;font-size:13.5px}
+.hp-toc{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.hp-toc a{border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:12.5px;color:var(--text2);cursor:pointer;background:var(--bg3)}.hp-toc a:hover{border-color:var(--accent);color:var(--text)}
+.hp-c{border:1px solid var(--border);border-radius:var(--radius);background:var(--bg2);padding:18px 20px;scroll-margin-top:80px}
+.hp-c h2{font-size:15px;font-weight:600;margin-bottom:4px;display:flex;gap:8px;align-items:center}.hp-c>p{color:var(--text3);font-size:13px;margin-bottom:12px}
+.hp-g{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+.hp-st{counter-reset:s;display:grid;gap:8px}.hp-st li{list-style:none;display:flex;gap:10px;font-size:13.5px;color:var(--text2)}
+.hp-st li::before{counter-increment:s;content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-bg);color:var(--accent2);font-size:12px;font-weight:700;display:grid;place-items:center}
+.hp-m{border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:12px;font-size:12px;color:var(--text3);overflow:hidden}
+.hp-grid{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:26px;gap:6px}.hp-grid div{border:1.5px dashed var(--border2);border-radius:7px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:10.5px}
+.hp-grid .a{border-color:var(--accent);background:var(--accent-bg);color:var(--accent2);position:relative;transform:scale(1.03);box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
+.hp-bub{padding:7px 10px;border-radius:10px;margin-bottom:6px;max-width:85%;font-size:12px}.hp-bub.u{background:var(--accent);color:#fff;margin-left:auto}.hp-bub.a{background:var(--bg3);color:var(--text2)}
+.hp-conf{border:1px solid var(--warn);border-radius:9px;padding:7px 9px;display:flex;gap:6px;justify-content:space-between;align-items:center;font-size:11.5px}
+.hp-chip{display:inline-block;border:1px solid var(--border);border-radius:7px;padding:2px 8px;margin:2px;font-size:11.5px;background:var(--bg3);color:var(--text2)}
+.hp-kbd{display:inline-block;border:1px solid var(--border2);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:var(--font-mono);font-size:12px;color:var(--text);background:var(--bg3)}
+.hp-ph{width:138px;margin:0 auto;border:2px solid var(--border2);border-radius:20px;padding:8px 7px 7px;background:var(--bg)}.hp-ph .s{height:110px;border-radius:9px;background:var(--bg2);margin-bottom:7px}.hp-ph .t{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}.hp-ph .t i{height:14px;border-radius:5px;background:var(--bg3)}.hp-ph .t i.on{background:var(--accent)}
+.hp-tb{width:100%;border-collapse:collapse;font-size:12.5px}.hp-tb td{padding:9px 8px;border-top:1px solid var(--border);vertical-align:top;color:var(--text2)}.hp-tb td:first-child{color:var(--text);font-weight:600;width:34%}.hp-tb tr:first-child td{border-top:0}
+@media(max-width:700px){.hp-g{grid-template-columns:1fr}}
+@media(max-width:820px){#cmdk-btn{display:none}}
+/* ===== v1.4: settings (Linear rows), intros, footer ===== */
+#tab-settings{max-width:860px!important}
+.sec-title{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text3);margin:26px 0 8px;padding:0 2px;font-family:var(--font)}
+.sec-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:none}
+.sec-row{padding:14px 16px;gap:14px;border-bottom:1px solid var(--border)}.sec-row:last-child{border-bottom:0}
+.sec-ico{width:30px;height:30px;border-radius:9px;background:var(--bg3);color:var(--accent2);font-size:15px}
+.sec-label{font-size:13.5px;font-weight:600}.sec-sub{font-size:12.5px;color:var(--text3);line-height:1.45}
+.sec-input{background:var(--bg3);border-radius:10px;font-size:14px;transition:border-color .18s,box-shadow .18s}
+.sec-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.vtbtn{border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:500;background:var(--bg3);color:var(--text3);font-family:var(--font);transition:background-color .18s,border-color .18s,color .18s,transform .16s var(--ease)}
+.vtbtn:hover{border-color:var(--border2);color:var(--text)}
+.vtbtn.active{background:var(--accent-bg);color:var(--accent2);border-color:var(--accent);font-weight:600;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent)}
+.tog-slider{background:var(--bg4);border:1px solid var(--border);transition:background-color .22s var(--ease),border-color .22s}
+.tog-slider:before{background:var(--text2);bottom:2px;left:2px;transition:transform .22s var(--ease),background-color .22s}
+.tog-sw input:checked+.tog-slider{background:var(--accent);border-color:var(--accent)}.tog-sw input:checked+.tog-slider:before{background:#fff}
+.tog-label{font-size:13px;color:var(--text2)}
+.savebtn{border-radius:10px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-weight:500}.savebtn:hover{border-color:var(--accent)}
+body,.header,.tabs,.card,.tile,.sec-card,.modal,.mnav,.side-foot{transition:background-color .38s var(--ease),border-color .38s var(--ease),color .25s ease}
+#splash.gone{display:none}
+html.intro-cv #splash{display:none}
+html.intro-cv body::before{content:"";position:fixed;inset:0;background:var(--bg);z-index:999998}
+/* sidebar footer */
+.side-foot{display:none}
+@media(min-width:821px){
+ .tabs{padding-bottom:84px}
+ .side-foot{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;bottom:0;width:232px;padding:8px 10px 10px;background:var(--bg2);border-top:1px solid var(--border);border-right:1px solid var(--border);z-index:75}
+ body.out .side-foot{display:none}
+}
+.sf-b{background:none;border:0;display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:var(--text3);font-size:13px;font-weight:500;width:100%;text-align:left}
+.sf-b:hover{background:var(--bg3);color:var(--text)}.sf-b svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sf-who{display:flex;align-items:center;gap:10px;padding:6px 10px;color:var(--text2);font-size:13px}
+.sf-av{width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent2);display:grid;place-items:center;font-weight:700;font-size:12px}
+.bt-qn{display:flex;gap:8px}.bt-qn input{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--text);font-family:var(--font)}.bt-qn input:focus{outline:none;border-color:var(--accent)}
+/* ===== v1.5: motion, long-press, ai icon ===== */
+@keyframes btRise{from{opacity:0;transform:translateY(12px) scale(.985)}}
+.bento.bt-first .tile{animation:btRise .42s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
+body.tab-enter .content>div:not(.hidden) :is(.card,.aitem-wrap,.sec-card,.hp-c,.es,.ecard):not(.tile){animation:btRise .34s var(--ease) both}
+body.tab-enter .content>div:not(.hidden) :is(.card,.aitem-wrap,.sec-card,.hp-c,.es,.ecard):nth-child(2){animation-delay:.04s}
+body.tab-enter .content>div:not(.hidden) :is(.card,.aitem-wrap,.sec-card,.hp-c,.es,.ecard):nth-child(3){animation-delay:.08s}
+body.tab-enter .content>div:not(.hidden) :is(.card,.aitem-wrap,.sec-card,.hp-c,.es,.ecard):nth-child(4){animation-delay:.12s}
+body.tab-enter .content>div:not(.hidden) :is(.card,.aitem-wrap,.sec-card,.hp-c,.es,.ecard):nth-child(5){animation-delay:.16s}
+body.tab-enter .content>div:not(.hidden) :is(.card,.aitem-wrap,.sec-card,.hp-c,.es,.ecard):nth-child(n+6){animation-delay:.2s}
+#bento .tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:default}
+.edit .tile{cursor:grab}.edit .tile.bt-drag{cursor:grabbing}
+/* modals: smooth in AND out (hidden overlays stay in DOM, invisible) */
+.overlay.hidden{display:flex!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility 0s .22s}
+.overlay{transition:opacity .22s ease}
+.overlay .modal{transition:transform .3s var(--ease),opacity .22s ease}
+.overlay.hidden .modal{transform:translateY(22px) scale(.98);opacity:0}
+.overlay:not(.hidden){animation:none}.overlay:not(.hidden) .modal{animation:none}
+/* AI button: new look */
+#ai-avatar-btn{background:var(--bg2);border-color:color-mix(in srgb,var(--accent) 35%,var(--border2));box-shadow:0 8px 24px rgba(0,0,0,.4),0 0 0 4px color-mix(in srgb,var(--accent) 10%,transparent)}
+#ai-avatar-btn:hover{transform:translateY(-2px) scale(1.04)}
+.ai-sp{transform-origin:32px 28px;transform-box:fill-box}
+#ai-avatar-btn.ai-thinking .ai-sp{animation:aiSpin 1.2s var(--ease) infinite}
+#ai-avatar-btn.ai-talking .ai-sp{animation:aiBeat .7s ease-in-out infinite}
+@keyframes aiSpin{to{transform:rotate(360deg)}}@keyframes aiBeat{50%{transform:scale(1.18)}}
+#ai-eye-l,#ai-eye-r,#ai-mouth-closed,#ai-mouth-open{display:none}
+/* ===== v1.6 study ===== */
+.sx-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sx-t{font-size:12.5px;font-weight:600;color:var(--text3)}
+.card.sx{cursor:pointer;padding:14px 16px}.sx-r{display:flex;gap:12px;align-items:center}.sx .subj-info{flex:1;min-width:0}
+.sx-k{display:flex;gap:16px;text-align:center}.sx-k b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em}.sx-k small{color:var(--text3);font-size:11px}
+.sx-e{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--bg3);color:var(--text3);display:grid;place-items:center;flex:none}.sx-e:hover{color:var(--text);border-color:var(--border2)}
+.sx-bar{position:relative;height:5px;border-radius:3px;background:var(--bg4);margin-top:12px;overflow:visible}.sx-bar b{display:block;height:100%;border-radius:3px;transition:width .5s var(--ease)}.sx-bar i{position:absolute;top:-3px;width:2px;height:11px;background:var(--text3);border-radius:1px}
+.st-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.st-sum div{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:10px;text-align:center}.st-sum b{display:block;font-size:20px;font-weight:700}.st-sum small{color:var(--text3);font-size:11px}
+.st-sec{font-size:12px;font-weight:600;color:var(--text3);margin:16px 0 6px;display:flex;justify-content:space-between}.st-sec span{color:var(--text4)}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st-grid label{font-size:11.5px;color:var(--text3);display:flex;flex-direction:column;gap:5px}
+.st-grid input,.st-add input,.st-add select{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 11px;color:var(--text);font-family:var(--font);font-size:14px;min-width:0;width:100%}
+.st-grid input:focus,.st-add input:focus,.st-add select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.st-res{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg3);font-size:13px;color:var(--text2)}.st-res.ok{background:rgba(62,207,142,.1);color:var(--success)}.st-res.bad{background:rgba(240,97,109,.1);color:var(--danger)}.st-res.warn{background:rgba(245,176,76,.1);color:var(--warn)}
+.st-it{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:13.5px}.st-it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.st-it em{font-style:normal;color:var(--text3);font-size:12.5px}.st-it button{width:26px;height:26px;border-radius:7px;color:var(--text4);background:none;border:0}.st-it button:hover{color:var(--danger)}
+.st-e{color:var(--text4);font-size:13px;padding:6px 0}
+.st-add{display:grid;grid-template-columns:1.4fr .7fr .7fr auto;gap:8px;margin-top:8px}.st-add button{padding:0 14px}
+#study-body .st-add:last-of-type{grid-template-columns:1fr 1fr 1.6fr auto}
+.hint2{color:var(--text3);font-size:13px;margin-bottom:12px}
+.bt-cds{display:flex;gap:18px;margin:2px 0 4px}.bt-cd b{display:block;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1}.bt-cd span{color:var(--text3);font-size:12.5px}
+.sk{position:relative;overflow:hidden;background:var(--bg3);border-radius:10px}.sk:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);transform:translateX(-100%);animation:skm 1.3s infinite}@keyframes skm{to{transform:translateX(100%)}}
+@media(max-width:820px){.sx-k{gap:10px}.st-add{grid-template-columns:1fr 1fr}.st-add input:first-child{grid-column:1/-1}#study-body .st-add:last-of-type{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
 
 <!-- SPLASH -->
-<div id="splash">
-  <div class="splash-glow"></div>
-  <div class="splash-particles"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <img src="icon-512.png" class="splash-logo" alt="TS">
-  <div class="splash-title">TS_DAILY</div>
-  <div class="splash-sub">Навчальний планер · premium edition</div>
-  <div class="splash-bar-wrap"><div class="splash-bar"></div></div>
-  <div class="splash-dim"></div>
-  <div class="splash-curtain l"></div>
-  <div class="splash-curtain r"></div>
-</div>
+<div id="tsd-intro" style="position:fixed;inset:0;z-index:999999;pointer-events:none;display:none;overflow:hidden;"><canvas id="tsd-intro-canvas" style="width:100%;height:100%;display:block;"></canvas></div>
+<div id="splash"><div class="sp-sq">TS</div><h1>TS_Daily</h1><p id="splash-st">Синхронізація розкладу…</p><div class="sp-hi" id="splash-hi"></div><div class="sp-bar"><i></i></div></div>
+<script>(function(){var h=new Date().getHours(),n=window.__tsName||'',e=document.getElementById('splash-hi');if(e)e.textContent=(h<5?'Доброї ночі':h<12?'Доброго ранку':h<18?'Доброго дня':'Доброго вечора')+(n?', '+n:'');var st=document.getElementById('splash-st');setTimeout(function(){if(st)st.textContent='Готово'},550);setTimeout(function(){var sp=document.getElementById('splash');if(sp){sp.classList.add('out');setTimeout(function(){sp.classList.add('gone')},520)}},950)})();</script>
 
 <!-- UPDATE BANNER -->
 <div id="update-banner">
@@ -594,23 +835,14 @@ table.ai-t tr:last-child td{border-bottom:none}
 
 <!-- AI AVATAR LAUNCHER -->
 <button id="ai-avatar-btn" onclick="toggleAiChat()" title="AI-помічник" aria-label="Відкрити AI-чат">
-  <svg viewBox="0 0 64 64" width="36" height="36">
-    <circle id="ai-glow" cx="32" cy="32" r="29" fill="var(--accent)" opacity=".18"/>
-    <rect x="13" y="15" width="38" height="32" rx="13" fill="var(--bg3)" stroke="var(--accent)" stroke-width="2"/>
-    <circle cx="32" cy="8" r="3" fill="var(--accent)"/>
-    <line x1="32" y1="11" x2="32" y2="15" stroke="var(--accent)" stroke-width="2"/>
-    <circle id="ai-eye-l" cx="24" cy="30" r="3.4" fill="var(--accent)"/>
-    <circle id="ai-eye-r" cx="40" cy="30" r="3.4" fill="var(--accent)"/>
-    <path id="ai-mouth-closed" d="M24 39 Q32 42 40 39" stroke="var(--accent)" stroke-width="2.3" fill="none" stroke-linecap="round"/>
-    <ellipse id="ai-mouth-open" cx="32" cy="40" rx="6" ry="4.5" fill="var(--accent)"/>
-  </svg>
+  <svg viewBox="0 0 64 64" width="38" height="38"><defs><linearGradient id="aig1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><circle id="ai-glow" cx="32" cy="32" r="29" fill="var(--accent)" opacity=".16"/><rect x="11" y="11" width="42" height="42" rx="15" fill="url(#aig1)"/><path class="ai-sp" fill="#fff" d="M32 17c1.3 7.4 4.6 10.7 12 12-7.4 1.3-10.7 4.6-12 12-1.3-7.4-4.6-10.7-12-12 7.4-1.3 10.7-4.6 12-12z"/><path fill="#fff" opacity=".85" d="M46 38.5c.5 2.8 1.8 4.1 4.6 4.6-2.8.5-4.1 1.8-4.6 4.6-.5-2.8-1.8-4.1-4.6-4.6 2.8-.5 4.1-1.8 4.6-4.6z"/><g><circle id="ai-eye-l" r="0"/><circle id="ai-eye-r" r="0"/><path id="ai-mouth-closed" d=""/><ellipse id="ai-mouth-open" rx="0" ry="0"/></g></svg>
 </button>
 
 <!-- AI CHAT PANEL -->
 <div id="ai-chat-panel">
   <div id="ai-resize" title="Потягни, щоб змінити ширину"></div>
   <div style="padding:14px 14px 11px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
-    <svg viewBox="0 0 64 64" width="30" height="30"><circle cx="32" cy="32" r="29" fill="var(--accent)" opacity=".15"/><rect x="13" y="15" width="38" height="32" rx="13" fill="var(--bg3)" stroke="var(--accent)" stroke-width="2"/><circle cx="24" cy="30" r="3.4" fill="var(--accent)"/><circle cx="40" cy="30" r="3.4" fill="var(--accent)"/><path d="M24 39 Q32 42 40 39" stroke="var(--accent)" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>
+    <svg viewBox="0 0 64 64" width="30" height="30"><defs><linearGradient id="aig2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><rect x="8" y="8" width="48" height="48" rx="16" fill="url(#aig2)"/><path fill="#fff" d="M32 15c1.4 8 5 11.6 13 13-8 1.4-11.6 5-13 13-1.4-8-5-11.6-13-13 8-1.4 11.6-5 13-13z"/></svg>
     <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:900;color:var(--text)">ІІ-помічник</div><div id="ai-chat-status" style="font-size:10px;color:var(--text4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">онлайн</div></div>
     <button class="ai-hbtn" onclick="aiCycleSize()" title="Розмір вікна" aria-label="Змінити розмір вікна">⤢</button>
     <button class="ai-hbtn" onclick="aiClearChat()" title="Очистити чат" aria-label="Очистити чат">🗑</button>
@@ -628,7 +860,7 @@ table.ai-t tr:last-child td{border-bottom:none}
 </div>
 <div id="ai-chat-overlay" onclick="toggleAiChat()"></div>
 
-<div id="offline-bar">📵 Офлайн-режим · Розклад збережено</div>
+<div id="offline-bar">📵 Офлайн-режим: зміни збережуться локально</div>
 
 <!-- LOCK -->
 <div id="lock-screen">
@@ -762,6 +994,9 @@ table.ai-t tr:last-child td{border-bottom:none}
       <div><div class="logo-sub">Навчальний планер</div><div class="logo-title">TS_Daily</div></div>
     </div>
     <div style="display:flex;align-items:flex-start;gap:10px">
+      <button id="cmdk-btn" class="hdr-chip" onclick="openCmdk()" aria-label="Пошук">Пошук <span style="opacity:.55;font-size:11px">Ctrl K</span></button>
+      <button id="bento-btn" class="hdr-chip" onclick="toggleBentoEdit()">Плитки</button>
+      <button id="view-btn" class="hdr-chip" onclick="toggleViewPop(event)" aria-haspopup="true" aria-expanded="false">Вигляд</button>
       <div class="bell-wrap" style="margin-top:2px">
         <button id="bell-btn" onclick="toggleNotifCenter()" style="background:none;border:none;cursor:pointer;padding:4px;border-radius:10px;transition:background .2s;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--text2)" title="Сповіщення"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button>
         <span id="bell-badge" style="display:none;position:absolute;top:0px;right:0px;background:var(--danger);color:#fff;font-size:9px;font-weight:900;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-family:var(--font-mono);pointer-events:none">0</span>
@@ -773,17 +1008,17 @@ table.ai-t tr:last-child td{border-bottom:none}
     </div>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('today')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><span>Сьогодні</span></button>
-    <button class="tab-btn" onclick="switchTab('week')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 15h.01M12 15h.01M16 15h.01"/></svg><span>Тиждень</span></button>
-    <button class="tab-btn" onclick="switchTab('all')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Всі</span></button>
-    <button class="tab-btn" onclick="switchTab('subjects')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg><span>Предмети</span></button>
-    <button class="tab-btn" onclick="switchTab('calendar')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="8" cy="15" r="1"/><circle cx="12" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg><span>Календар</span></button>
-    <button class="tab-btn" onclick="switchTab('lectures')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.4-1.5A4.5 4.5 0 0 0 6.5 19h11Z"/></svg><span>Лекції</span></button>
-    <button class="tab-btn" onclick="switchTab('edit')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>Редактор</span></button>
-    <button class="tab-btn" onclick="switchTab('notes')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12.5h8M8 17h5"/></svg><span>Нотатки</span></button>
-    <button class="tab-btn" onclick="switchTab('health')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Здоров'я</span></button>
-    <button class="tab-btn" onclick="switchTab('help')"><span class="tab-ico" style="font-size:16px">?</span><span>Довідка</span></button>
-    <button class="tab-btn" onclick="switchTab('settings')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span>Налаш.</span></button>
+    <button class="tab-btn active" data-tab="today" onclick="switchTab('today')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><span>Сьогодні</span></button>
+    <button class="tab-btn" data-tab="week" onclick="switchTab('week')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M17 14h-6M13 18H7M7 14h.01M17 18h.01"/></svg><span>Тиждень</span></button>
+    <button class="tab-btn" data-tab="all" onclick="switchTab('all')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7M14 9h7M14 15h7M14 20h7"/></svg><span>Всі</span></button>
+    <button class="tab-btn" data-tab="subjects" onclick="switchTab('subjects')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span>Предмети</span></button>
+    <button class="tab-btn" data-tab="calendar" onclick="switchTab('calendar')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg><span>Календар</span></button>
+    <button class="tab-btn" data-tab="lectures" onclick="switchTab('lectures')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>Лекції</span></button>
+    <button class="tab-btn" data-tab="edit" onclick="switchTab('edit')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg><span>Редактор</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></svg><span>Нотатки</span></button>
+    <button class="tab-btn" data-tab="health" onclick="switchTab('health')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg><span>Здоров'я</span></button>
+    <button class="tab-btn" data-tab="help" onclick="switchTab('help')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg><span>Довідка</span></button>
+    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>Налаш.</span></button>
   </div>
 </div>
 
@@ -800,6 +1035,12 @@ table.ai-t tr:last-child td{border-bottom:none}
   <div id="tab-help" class="hidden"></div>
   <div id="tab-settings" class="hidden"></div>
 </div>
+
+<div class="side-foot" id="side-foot"><div class="sf-who"><div class="sf-av" id="sf-av">Т</div><span id="sf-name"></span></div><button class="sf-b" onclick="logoutAccount()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Вийти з акаунту</button></div>
+<nav class="mnav" id="mnav" aria-label="Навігація"></nav>
+<div class="msheet-bg" id="msheet-bg" onclick="closeMsheet()"></div>
+<div class="msheet" id="msheet" role="dialog" aria-label="Розділи"><div class="msheet-h"></div><div class="msheet-g" id="msheet-g"></div></div>
+<div class="viewpop" id="viewpop" role="dialog" aria-label="Вигляд"></div>
 
 <!-- SLOT MODAL -->
 <div class="overlay hidden" id="modal-overlay" onclick="if(event.target===this)closeModal()">
@@ -887,7 +1128,7 @@ const DEF_SUBJECTS=[
   {id:'s3',name:'Програмування',teacher:'',link:'',gclass:'',color:'#8b5cf6'},
 ];
 const DEF_SCH={0:[{subjId:'s1',time:'08:30',duration:80,type:'lecture'},{subjId:'s3',time:'10:00',duration:80,type:'practice'}],1:[{subjId:'s2',time:'10:00',duration:80,type:'lecture'}],2:[{subjId:'s1',time:'08:30',duration:80,type:'seminar'},{subjId:'s2',time:'10:00',duration:80,type:'lab'}],3:[{subjId:'s3',time:'13:30',duration:80,type:'lecture'}],4:[{subjId:'s1',time:'08:30',duration:80,type:'practice'}],5:[],6:[]};
-const DEF_CFG={name:'Студенте',theme:'blue',font:'exo',time24:true,megaLink:'',notif10:true,notif5:true,glass:false,animBg:false,gradText:false,clockStyle:'minimal',clockSecs:false,tabAnim:'slide',bgPreset:'aurora',splashAnim:'neon',holidayFx:true,waterReminder:true,breakReminder:true,dailySummary:true,periods:[{n:1,start:'09:00',end:'10:00'},{n:2,start:'10:10',end:'11:10'},{n:3,start:'11:20',end:'12:20'},{n:4,start:'12:30',end:'13:30'},{n:5,start:'13:40',end:'14:40'},{n:6,start:'14:50',end:'15:50'}]};
+const DEF_CFG={name:'Студенте',theme:'blue',font:'exo',time24:true,megaLink:'',notif10:true,notif5:true,glass:false,animBg:false,gradText:false,clockStyle:'minimal',clockSecs:false,tabAnim:'slide',bgPreset:'aurora',splashAnim:'classic',holidayFx:true,waterReminder:true,breakReminder:true,dailySummary:true,periods:[{n:1,start:'09:00',end:'10:00'},{n:2,start:'10:10',end:'11:10'},{n:3,start:'11:20',end:'12:20'},{n:4,start:'12:30',end:'13:30'},{n:5,start:'13:40',end:'14:40'},{n:6,start:'14:50',end:'15:50'}]};
 
 function load(k,def){try{const s=localStorage.getItem(k);return s?JSON.parse(s):JSON.parse(JSON.stringify(def));}catch{return JSON.parse(JSON.stringify(def));}}
 let schedule=load('ts_sch',DEF_SCH);
@@ -932,6 +1173,8 @@ let healthJournal=load('ts_health',{});
 let healthGoals=Object.assign({},HL_DEFAULT_GOALS,load('ts_health_goals',{}));
 const saveHealthJournal=()=>{localStorage.setItem('ts_health',JSON.stringify(healthJournal));queueServerSync();};
 const saveHealthGoals=()=>{localStorage.setItem('ts_health_goals',JSON.stringify(healthGoals));queueServerSync();};
+let study=Object.assign({abs:[],pts:[],tg:{},rm:{}},load('ts_study',{}));
+const saveStudy=()=>{localStorage.setItem('ts_study',JSON.stringify(study));queueServerSync();};
 // local calendar date (not UTC) so the "day" flips at local midnight
 function dayKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 let hlDate=dayKey();
@@ -1064,6 +1307,8 @@ function setCustomColor(hex){
   applyTheme();
   renderCfg();
 }
+function setTabAnim(v){cfg.tabAnim=v;saveCfg();applyTheme();renderCfg();}
+function setSplashAnim(v){cfg.splashAnim=v;saveCfg();renderCfg();}
 function applyTheme(){
   document.body.setAttribute('data-theme',cfg.theme||'blue');
   const fontMap={exo:'exo2',syne:'syne',inter:'inter',mono:'mono',system:'system',orb:'orb'};
@@ -1072,9 +1317,8 @@ function applyTheme(){
   document.body.classList.toggle('anim-bg',!!cfg.animBg);
   document.body.classList.toggle('grad-text',!!cfg.gradText);
   ['tab-fade','tab-slide','tab-zoom'].forEach(c=>document.body.classList.remove(c));
-  if(cfg.tabAnim&&cfg.tabAnim!=='none') document.body.classList.add('tab-'+cfg.tabAnim);
+  if((cfg.tabAnim||'slide')!=='none')document.body.classList.add('tab-'+(cfg.tabAnim||'slide'));
   document.body.setAttribute('data-bg',cfg.bgPreset||'aurora');
-  document.body.setAttribute('data-splash',cfg.splashAnim||'classic');
   clearCustomColor();
   if(cfg.theme==='custom'&&cfg.customColor) applyCustomColor(cfg.customColor);
 }
@@ -1167,7 +1411,7 @@ setInterval(()=>{if(ctab==='today')renderToday();},15000);
 // ===== TABS =====
 const ALL_TABS=['today','week','all','subjects','calendar','lectures','edit','notes','health','help','settings'];
 function switchTab(t){
-  ctab=t;
+  ctab=t;if(window.syncMnav)syncMnav(t);if(window.haptic)haptic();
   ALL_TABS.forEach(id=>document.getElementById('tab-'+id).classList.toggle('hidden',id!==t));
   document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',ALL_TABS[i]===t));
   render();
@@ -1190,7 +1434,34 @@ function render(){
   else if(ctab==='settings'){renderCfg();setTimeout(loadSecuritySettings,0);}
 }
 
-function renderHelp(){document.getElementById('tab-help').innerHTML=`<div class="card" style="padding:18px"><div style="font-size:10px;letter-spacing:2px;color:var(--text4);font-weight:800;text-transform:uppercase">TS_Daily</div><h2 style="margin:5px 0 14px">📖 Довідка користувача</h2><div style="display:grid;gap:8px">${[['📅 Розклад','Вкладка «Сьогодні» показує поточну пару, перерву та наступне заняття. У «Тиждень» видно весь тижневий графік.'],['🔔 Сповіщення','Увімкни Push у налаштуваннях. Для надійної доставки браузер має дозволити сповіщення.'],['📎 Нотатки','Створюй нотатки, додавай дедлайни та приватні файли. Файли доступні лише власнику.'],['🔐 Безпека','У налаштуваннях можна змінити пароль, переглянути активні сесії та завершити доступ на інших пристроях.'],['🕐 Нестандартний час','При додаванні пари можна вибрати готовий період або вказати власний час.'],['➕ Одноразова пара','Одноразове заняття прив’язується до конкретної дати та не стає частиною постійного тижневого розкладу.'],['🤖 ІІ-помічник','Кнопка-робот унизу праворуч. Вміє шукати в інтернеті, будувати таблиці, керувати нотатками, цитатами й показниками здоров’я, приймати файли (збереже їх у нотатки). Вікно можна розтягнути за лівий край або кнопкою ⤢.'],['❤️ Здоров’я','Сон, настрій, вода, кроки, тренування, вага й цілі. ІІ може аналізувати тиждень і записувати показники зі слів.'],['❓ Потрібна допомога?','Якщо проблема не вирішується, звернися до адміністрації TS_Daily.']].map(([t,b])=>`<details style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:11px"><summary style="cursor:pointer;font-weight:800">${t}</summary><div style="font-size:12px;color:var(--text2);line-height:1.6;margin-top:8px">${b}</div></details>`).join('')}</div></div>`;}
+function renderHelp(){
+  const tile=(c,t)=>`<div class="${c}">${t}</div>`;
+  const sec=(id,ico,h,p,body)=>`<section class="hp-c" id="hp-${id}"><h2><span>${ico}</span>${h}</h2><p>${p}</p>${body}</section>`;
+  document.getElementById('tab-help').innerHTML=`<div class="hp">
+  <div class="hp-h"><h1>Довідка</h1><p>Короткі інструкції з картинками. Натисни на розділ, щоб перейти.</p>
+   <div class="hp-toc">${[['start','Швидкий старт'],['tiles','Плитки'],['sched','Розклад і екзамени'],['cmd','Ctrl + K'],['ai','ІІ-помічник'],['mobile','Телефон'],['notif','Сповіщення'],['err','Щось не так?']].map(([k,n])=>`<a onclick="document.getElementById('hp-${k}').scrollIntoView({behavior:'smooth',block:'start'})">${n}</a>`).join('')}</div></div>
+  ${sec('start','🚀','Швидкий старт','Три кроки, щоб застосунок працював на тебе.',`<ol class="hp-st"><li><span>Відкрий <b>Редактор</b> і додай предмети (назва, викладач, посилання на пару).</span></li><li><span>Додай пари в розклад: час можна вибрати за шаблоном дзвінків.</span></li><li><span>На «Сьогодні» одразу з’являться пара, залишок дня і дедлайни.</span></li></ol>`)}
+  ${sec('tiles','🧩','Плитки на головній','Став потрібне, прибирай зайве, змінюй розмір.',`<div class="hp-g"><ol class="hp-st"><li><span>Натисни <b>Плитки</b> угорі (на телефоні «Налаштувати плитки»).</span></li><li><span>Тягни за ручку ⠿: сусідні плитки плавно розсуваються.</span></li><li><span>Потягни кут плитки, щоб змінити розмір.</span></li><li><span>Крестик прибирає плитку, а «Додати» повертає її. «Скинути» ставить стандартний вигляд.</span></li></ol>
+   <div class="hp-m"><div class="hp-grid"><div style="grid-column:span 4;grid-row:span 2">Пара зараз</div><div class="a" style="grid-column:span 2;grid-row:span 2">⠿ тягни</div><div style="grid-column:span 2;grid-row:span 2">Дедлайни</div><div style="grid-column:span 4;grid-row:span 2">Розклад дня</div></div></div></div>`)}
+  ${sec('sched','🗓️','Розклад: пари, практика, екзамени','Окрім звичайних пар можна додавати різні події, а нагадування прийдуть самі.',`<div class="hp-g"><ol class="hp-st"><li><span>Редактор, потім «+» біля дня.</span></li><li><span>Вибери предмет: почни вводити назву, і застосунок підкаже.</span></li><li><span>Тип: лекція, практика, семінар, лабораторна, <b>екзамен</b>, <b>залік</b>, консультація або <b>педпрактика</b>.</span></li><li><span>Для екзамену став «Одноразова пара» і дату. За день ввечері та вранці в день екзамену прийде нагадування.</span></li></ol>
+   <div class="hp-m"><span class="hp-chip">📖 Лекція</span><span class="hp-chip">✏️ Практика</span><span class="hp-chip">🔬 Лабораторна</span><span class="hp-chip" style="border-color:var(--warn);color:var(--warn)">🎓 Екзамен</span><span class="hp-chip" style="border-color:var(--warn);color:var(--warn)">✅ Залік</span><span class="hp-chip">🏫 Педпрактика</span></div></div>`)}
+  ${sec('cmd','⌨️','Швидкий пошук Ctrl + K','Один рядок для всього: розділи, предмети, нотатки, дії та питання до ІІ.',`<div class="hp-g"><ol class="hp-st"><li><span>Натисни <span class="hp-kbd">Ctrl</span> + <span class="hp-kbd">K</span> (на Mac <span class="hp-kbd">⌘</span> + <span class="hp-kbd">K</span>).</span></li><li><span>Почни вводити: «нотат», «фокус», «cozy».</span></li><li><span><span class="hp-kbd">↑</span> <span class="hp-kbd">↓</span> вибір, <span class="hp-kbd">Enter</span> виконати, <span class="hp-kbd">Esc</span> закрити.</span></li><li><span>Будь-який текст можна одразу відправити в ІІ.</span></li></ol>
+   <div class="hp-m"><div style="border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:6px;color:var(--text2)">нотат</div><div class="hp-bub a" style="max-width:100%;background:var(--accent-bg);color:var(--text)">Нова нотатка</div><div class="hp-bub a" style="max-width:100%">Нотатки · Звіт з практики</div><div class="hp-bub a" style="max-width:100%">Запитати ІІ: «нотат»</div></div></div>`)}
+  ${sec('ai','🤖','ІІ-помічник','Круглий значок унизу справа. Він бачить твій розклад і нотатки, може створювати й змінювати їх.',`<div class="hp-g"><ol class="hp-st"><li><span>Пиши природно: «додай нотатку здати звіт у п’ятницю о 18:00».</span></li><li><span>Перед змінами ІІ показує плашку <b>Підтвердити / Скасувати</b>. Якщо ти просто напишеш нове повідомлення, стара дія скасується.</span></li><li><span>Можна прикріпити фото дошки або PDF і попросити зробити конспект.</span></li><li><span>Дні тижня він бере з календаря на 14 днів, тому «у п’ятницю» більше не плутається.</span></li></ol>
+   <div class="hp-m"><div class="hp-bub u">додай нотатку: здати звіт у п’ятницю о 18:00</div><div class="hp-bub a">Створити нотатку «Здати звіт» на 2026-12-04 18:00?</div><div class="hp-conf"><span>Підтвердити дію?</span><span><span class="hp-chip" style="border-color:var(--success);color:var(--success)">Підтвердити</span><span class="hp-chip">Скасувати</span></span></div></div></div>`)}
+  ${sec('mobile','📱','Телефон і встановлення','На телефоні внизу панель із 5 пунктів, решта розділів у шторці «Ще».',`<div class="hp-g"><ol class="hp-st"><li><span>Відкрий сайт у Chrome/Safari, меню, <b>«Додати на головний екран»</b>.</span></li><li><span>Нижня панель: Сьогодні, Тиждень, Нотатки, Здоров’я, Ще.</span></li><li><span>У «Налаштуваннях» можна вимкнути заставку та вібровідгук.</span></li></ol>
+   <div class="hp-ph"><div class="s"></div><div class="t"><i class="on"></i><i></i><i></i><i></i><i></i></div></div></div>`)}
+  ${sec('notif','🔔','Сповіщення','Пуш-сповіщення приходять навіть коли застосунок закрито.',`<ol class="hp-st"><li><span>Налаштування, <b>Сповіщення</b>: дозволь пуші та обери «за 10 хв» і «за 5 хв».</span></li><li><span>Для дедлайнів нагадуємо за добу, за 3 години і за годину.</span></li><li><span>Для екзаменів, заліків і педпрактики: ввечері напередодні та вранці в день події.</span></li><li><span>На iPhone пуші працюють тільки після додавання на головний екран.</span></li></ol>`)}
+  ${sec('err','🛟','Щось не так? Таблиця помилок','Що означають повідомлення і що робити.',`<table class="hp-tb">
+   <tr><td>Офлайн-режим</td><td>Немає мережі. Зміни збережуться на пристрої й синхронізуються, коли зв’язок з’явиться.</td></tr>
+   <tr><td>Сесія завершена / увійди знову</td><td>Минув термін входу або пароль змінено на іншому пристрої. Увійди ще раз.</td></tr>
+   <tr><td>Дані змінено на іншому пристрої</td><td>Сторінка підтягне свіжі дані. Якщо щось пропало, перевір «Нотатки» і розклад ще раз.</td></tr>
+   <tr><td>Пуші не приходять</td><td>Перевір дозвіл у браузері, Налаштування, Сповіщення, і що застосунок додано на головний екран (iPhone).</td></tr>
+   <tr><td>Ліміт ІІ вичерпано</td><td>Ліміт запитів на добу. Він оновиться завтра.</td></tr>
+   <tr><td>Розкладка збилась</td><td>На «Сьогодні» натисни «Плитки», потім «Скинути».</td></tr>
+   <tr><td>Нічого не допомагає</td><td>Онови сторінку (Ctrl + Shift + R). Якщо не зникло, напиши адміністратору.</td></tr></table>`)}
+  </div>`;
+}
 
 // ===== TODAY =====
 function dayProgress(slots,nm){
@@ -1203,94 +1474,7 @@ function dayProgress(slots,nm){
   });
   return total?Math.round(elapsed/total*100):0;
 }
-function renderToday(){
-  const {tot:nm}=now();
-  const di=todayIdx();
-  const todayStr=new Date().toISOString().slice(0,10);
-  const sdi=effIdx(di,todayStr);
-  const isRotatedSat=di===5&&satRotation.enabled;
-  const slots=[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===todayStr)].sort((a,b)=>t2m(a.time)-t2m(b.time));
-  const cur=slots.find(sl=>stat(sl,nm)==='on');
-  const nxt=slots.find(sl=>stat(sl,nm)==='up');
-  const name=cfg.name||localStorage.getItem('ts_nickname')||'Студенте';
-  let h='';
-
-  const dm=pickDailyMessage();
-  h+=`<div class="card" style="padding:13px 15px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">
-    <span style="font-size:20px;line-height:1">${dm.icon}</span>
-    <div><div style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text4);margin-bottom:3px">${esc(dm.title)}</div><div style="font-size:13px;color:var(--text2);line-height:1.4">${esc(dm.text)}</div>${dm.meta?`<div style="font-size:11px;color:var(--text3);margin-top:4px;display:flex;gap:10px;align-items:center">${esc(dm.meta)}${dm.quote?'<button class="ai-mini" onclick="nextQuote()" aria-label="Інша цитата">🔄</button>':''}</div>`:''}</div>
-  </div>`;
-
-  if(cur){
-    const subj=getSubj(cur.subjId);
-    const start=t2m(cur.time),end=start+cur.duration,left=end-nm;
-    const pct=Math.min(100,Math.max(0,Math.round((nm-start)/cur.duration*100)));
-    h+=`<div class="sbar sbar-active">
-      <div class="badge badge-g"><span class="badge-dot"></span>ЙДЕ ПАРА</div>
-      <div class="s-title">${esc(subj.name)}</div>
-      ${subj.teacher?`<div class="s-sub" style="display:flex;align-items:center;gap:5px">${ico('user',13)} ${esc(subj.teacher)}</div>`:''}
-      <div class="s-time">${m2t(t2m(cur.time))} — ${m2t(end)} · залишилось <b style="color:var(--success)">${left} хв</b></div>
-      <div class="prog-track prog-track-lg"><div class="prog-fill prog-fill-g" style="width:${pct}%"></div></div>
-      <div class="prog-labels"><span>Пройшло <b>${pct}%</b></span><span>Залишилось <b>${100-pct}%</b></span></div>
-      <div class="btn-row">
-        ${subj.link?`<a href="${esc(subj.link)}" target="_blank" class="btn-g">${ico('video',14)} Увійти</a>`:''}
-        ${subj.gclass?`<a href="${esc(subj.gclass)}" target="_blank" class="btn-b">${ico('cap',14)} Клас</a>`:''}
-      </div></div>`;
-  } else {
-    const prevDone=slots.filter(sl=>stat(sl,nm)==='done');
-    const isBreak=prevDone.length&&nxt;
-    if(isBreak){
-      const ns=getSubj(nxt.subjId),bl=t2m(nxt.time)-nm;
-      h+=`<div class="sbar sbar-break">
-        <div class="badge badge-y"><span class="badge-dot"></span>ПЕРЕРВА</div>
-        <div class="s-title" style="color:var(--warn)">Відпочивай, ${esc(name)}!</div>
-        <div class="s-time">Наступна пара о ${m2t(t2m(nxt.time))} — через <span class="countdown">${bl} хв</span></div>
-        <div style="margin-top:10px;font-size:13px;color:var(--text2)">Далі: <b style="color:var(--text)">${esc(ns.name)}</b></div>
-        <div class="btn-row">${ns.link?`<a href="${esc(ns.link)}" target="_blank" class="btn-y">${ico('video',14)} Посилання</a>`:''}</div></div>`;
-    } else if(nxt){
-      const ns=getSubj(nxt.subjId),diff=t2m(nxt.time)-nm;
-      h+=`<div class="sbar sbar-next">
-        <div class="badge badge-b"><span class="badge-dot"></span>Наступна пара</div>
-        <div class="s-title">${esc(ns.name)}</div>
-        ${ns.teacher?`<div class="s-sub" style="display:flex;align-items:center;gap:5px">${ico('user',13)} ${esc(ns.teacher)}</div>`:''}
-        <div class="s-time">Початок о ${m2t(t2m(nxt.time))} · через <span class="countdown">${diff} хв</span></div>
-        <div class="btn-row">${ns.link?`<a href="${esc(ns.link)}" target="_blank" class="btn-b">${ico('video',14)} Посилання</a>`:''}</div></div>`;
-    } else if(slots.length){
-      h+=`<div class="sbar sbar-neutral"><span class="ebig">✅</span><div style="font-weight:800;font-size:16px">Всі пари завершено!</div><div style="color:var(--text3);font-size:12px;margin-top:5px">Гарного відпочинку, ${esc(name)}!</div></div>`;
-    } else {
-      const treatAsOff=isWeekend(di)&&!isRotatedSat;
-      h+=`<div class="sbar sbar-neutral"><span class="ebig">${treatAsOff?'🎉':'📭'}</span><div style="font-weight:800;font-size:16px">${treatAsOff?'Сьогодні вихідний!':'Сьогодні пар немає'}</div><div style="color:var(--text3);font-size:12px;margin-top:5px">${treatAsOff?'Відпочивай, '+esc(name)+'!':''}</div></div>`;
-    }
-  }
-  if(slots.length){
-    const dp=dayProgress(slots,nm);
-    const doneCount=slots.filter(sl=>stat(sl,nm)==='done').length;
-    h+=`<div style="font-size:10px;letter-spacing:2px;color:var(--text4);font-weight:800;text-transform:uppercase;margin-bottom:10px">${DAYS[di]}${isRotatedSat?' · за '+SAT_ROT_DAYS[sdi]:''} · ${slots.length} пар</div>
-    <div class="day-progress">
-      <div class="day-progress-head"><span>Прогрес дня</span><span>${doneCount}/${slots.length} пар · ${dp}%</span></div>
-      <div class="prog-track"><div class="prog-fill" style="width:${dp}%"></div></div>
-    </div>`;
-    slots.forEach((sl,i)=>{
-      const subj=getSubj(sl.subjId),st=stat(sl,nm);
-      const clr={on:'var(--success)',up:'var(--accent2)',done:'var(--danger)'};
-      const lbl={on:'Зараз',up:'Скоро',done:'Пройшла'};
-      const slotPct=st==='on'?Math.min(100,Math.max(0,Math.round((nm-t2m(sl.time))/sl.duration*100))):(st==='done'?100:0);
-      h+=`<div class="card lcard ${st==='done'?'done':''}">
-        <div class="lbar" style="background:${subj.color}${st==='done'?'55':''}"></div>
-        <div class="lnum">${i+1}</div>
-        <div class="lmain">
-          <div class="lname">${esc(subj.name)}</div>
-          <div class="lmeta">${subj.teacher?esc(subj.teacher)+' · ':''}${m2t(t2m(sl.time))}–${m2t(t2m(sl.time)+sl.duration)} · ${typeIcon(sl.type)} ${TYPE_LABELS[sl.type||'other']}</div>
-          ${st==='on'?`<div class="prog-track prog-track-sm"><div class="prog-fill prog-fill-g" style="width:${slotPct}%"></div></div>`:''}
-        </div>
-        <div class="lright">
-          <div class="lstatus" style="color:${clr[st]}">${lbl[st]}</div>
-          <div class="llinks">${subj.link?`<a href="${esc(subj.link)}" target="_blank" class="lic">${ico('video',15)}</a>`:''}${subj.gclass?`<a href="${esc(subj.gclass)}" target="_blank" class="lic">${ico('cap',15)}</a>`:''}</div>
-        </div></div>`;
-    });
-  }
-  document.getElementById('tab-today').innerHTML=h;
-}
+function renderToday(){if(window.renderBento)renderBento();}
 
 // ===== WEEK =====
 function renderWeek(){
@@ -1595,7 +1779,7 @@ function renderNotes(){
   let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div style="font-size:10px;color:var(--text4);font-weight:800;letter-spacing:2px;text-transform:uppercase">Нотатки</div><button onclick="openAddNote()" style="background:var(--accent-bg);color:var(--accent2);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:9px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:var(--font)">+ Додати</button></div>`;
 
   if(!notes.length){
-    h+=`<div class="nores">📝 Нотаток немає. Додай першу!</div>`;
+    h+=`<div class="es"><div class="es-i">📝</div><b>Нотаток поки немає</b><p>Запиши завдання, додай дедлайн, і ми нагадаємо вчасно.</p><button class="btn-b" onclick="openAddNote()">+ Створити першу нотатку</button></div>`;
   } else {
     if(active.length)h+=active.map(n=>noteCard(n,nowTs)).join('');
     if(done.length){
@@ -1621,7 +1805,7 @@ function noteCard(n,nowTs){
     }
     dlBadge=`<div style="font-size:11px;font-weight:800;color:${color};display:flex;align-items:center;gap:4px;margin-top:6px${pulse?';animation:pulseGreen 1.6s infinite':''}">${ico(iconName,13)} ${label}</div>`;
   }
-  return `<div class="card note-card ${n.done?'done':''}" onclick="openEditNote('${n.id}')">
+  return `<div class="card note-card ${n.done?'done':''}" data-id="${esc(n.id)}" onclick="openEditNote(this.dataset.id)">
     <div class="note-check ${n.done?'checked':''}" onclick="event.stopPropagation();toggleNoteDone('${n.id}')">${n.done?ico('check',13):''}</div>
     <div style="flex:1;min-width:0">
       <div class="note-text">${esc(n.text)}</div>
@@ -1846,7 +2030,7 @@ function typeIcon(t,size=13){return `<span style="display:inline-flex;vertical-a
 
 
 function renderCfg(){
-  const themes=[{id:'blue',c:'#2563eb',l:'Синій'},{id:'green',c:'#00d68f',l:'Зелений'},{id:'purple',c:'#8b5cf6',l:'Фіолет'},{id:'cyan',c:'#06b6d4',l:'Блакитний'},{id:'orange',c:'#f97316',l:'Помаранч'},{id:'pink',c:'#ec4899',l:'Рожевий'},{id:'red',c:'#ef4444',l:'Червоний'},{id:'yellow',c:'#facc15',l:'Жовтий'},{id:'lime',c:'#a3e635',l:'Лайм'},{id:'white',c:'#e8eaf2',l:'Світлий'}];
+  const themes=[{id:'blue',c:'#2563eb',l:'Синій'},{id:'green',c:'#00d68f',l:'Зелений'},{id:'purple',c:'#8b5cf6',l:'Фіолет'},{id:'cyan',c:'#06b6d4',l:'Блакитний'},{id:'orange',c:'#f97316',l:'Помаранч'},{id:'pink',c:'#ec4899',l:'Рожевий'},{id:'red',c:'#ef4444',l:'Червоний'},{id:'yellow',c:'#facc15',l:'Жовтий'},{id:'lime',c:'#a3e635',l:'Лайм'},{id:'white',c:'#e8eaf2',l:'Світлий'},{id:'cozy',c:'#e0a458',l:'Cozy'}];
   const fonts=[{id:'exo',l:'Exo 2'},{id:'syne',l:'Syne'},{id:'inter',l:'Inter'},{id:'mono',l:'Mono'},{id:'system',l:'System'},{id:'orb',l:'Orbitron'}];
   const bgs=[{id:'aurora',l:'Аврора',c:['#0a2e20','#0d2a3a','#1a0a2e']},{id:'sunset',l:'Захід',c:['#2e1000','#2e0a1a','#1a001a']},{id:'ocean',l:'Океан',c:['#00152e','#001a2e','#00081a']},{id:'galaxy',l:'Галак.',c:['#10001a','#000818','#0a0820']},{id:'forest',l:'Ліс',c:['#001a10','#001508','#000d04']},{id:'fire',l:'Вогонь',c:['#2e0800','#1a0500','#2e1000']},{id:'candy',l:'Candy',c:['#1a001a','#001a1a','#001a0a']},{id:'neon',l:'Неон',c:['#00100a','#000a10','#0a0010']}];
   document.getElementById('tab-settings').innerHTML=`
@@ -1978,18 +2162,20 @@ function renderCfg(){
       <div class="tog" style="margin-top:8px"><span class="tog-label">Увімкнути</span><label class="tog-sw"><input type="checkbox" ${cfg.gradText?'checked':''} onchange="cfg.gradText=this.checked;saveCfg();applyTheme()"><span class="tog-slider"></span></label></div>
     </div></div>
   </div>
+  <div class="sec-title">Інтерфейс</div>
+  <div class="sec-card">
+    <div class="sec-row"><div class="sec-ico">${ico('rocket')}</div><div class="sec-info"><div class="sec-label">Без заставки</div><div class="sec-sub">Одразу показувати застосунок, без екрана запуску.</div>
+      <div class="tog"><span class="tog-label">Вимкнути заставку</span><label class="tog-sw"><input type="checkbox" ${localStorage.getItem('ts_nosplash')==='1'?'checked':''} onchange="setLocalFlag('ts_nosplash',this.checked)"><span class="tog-slider"></span></label></div></div></div>
+    <div class="sec-row"><div class="sec-ico">${ico('phone')}</div><div class="sec-info"><div class="sec-label">Вібровідгук</div><div class="sec-sub">Легка вібрація при перемиканні вкладок (на телефонах з вібромотором).</div>
+      <div class="tog"><span class="tog-label">Увімкнути</span><label class="tog-sw"><input type="checkbox" ${localStorage.getItem('ts_haptics')!=='0'?'checked':''} onchange="setLocalFlag('ts_haptics',this.checked);if(this.checked)haptic(true)"><span class="tog-slider"></span></label></div></div></div>
+  </div>
   <div class="sec-title">Анімація вкладок</div>
-  <div class="sec-card"><div class="sec-row"><div class="sec-ico">${ico('sliders')}</div><div class="sec-info"><div class="sec-label">Стиль переходу</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-      ${['none','fade','slide','zoom'].map(a=>`<button class="vtbtn ${(cfg.tabAnim||'slide')===a?'active':''}" onclick="setTabAnim('${a}')" style="flex:none;padding:6px 14px">${{none:'Без',fade:'Fade',slide:'Slide',zoom:'Zoom'}[a]}</button>`).join('')}
-    </div>
-  </div></div></div>
+  <div class="sec-card"><div class="sec-row"><div class="sec-ico">${ico('layers')}</div><div class="sec-info"><div class="sec-label">Стиль переходу</div><div class="sec-sub">Як з’являється вміст при перемиканні вкладок.</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${['none','fade','slide','zoom'].map(a=>`<button class="vtbtn ${(cfg.tabAnim||'slide')===a?'active':''}" onclick="setTabAnim('${a}')" style="flex:none">${{none:'Без',fade:'Fade',slide:'Slide',zoom:'Zoom'}[a]}</button>`).join('')}</div></div></div></div>
   <div class="sec-title">Анімація запуску</div>
-  <div class="sec-card"><div class="sec-row"><div class="sec-ico">${ico('rocket')}</div><div class="sec-info"><div class="sec-label">Заставка при вході</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-      ${['classic','spin','slide','pulse','blur','neon','glitch'].map(a=>`<button class="vtbtn ${(cfg.splashAnim||'classic')===a?'active':''}" onclick="setSplashAnim('${a}')" style="flex:none;padding:6px 14px">${{classic:'Класика',spin:'Оберт',slide:'Виїзд',pulse:'Пульс',blur:'Розмиття',neon:'Неон',glitch:'Гліч'}[a]}</button>`).join('')}
-    </div>
-    <button class="vtbtn" style="margin-top:9px;width:100%" onclick="previewSplash()">${ico('eye',16)} Переглянути</button>
+  <div class="sec-card"><div class="sec-row"><div class="sec-ico">${ico('rocket')}</div><div class="sec-info"><div class="sec-label">Заставка при запуску</div><div class="sec-sub">«Класика» показує логотип зі статусом. Інші відкривають застосунок ефектом на весь екран. Колір береться з теми й акценту.</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${['classic','wave','katana','eye','bar'].map(a=>`<button class="vtbtn ${(cfg.splashAnim||'classic')===a?'active':''}" onclick="setSplashAnim('${a}')" style="flex:none">${{classic:'Класика',wave:'Хвиля / Струна',katana:'Струна / Катана',eye:'Розкриття ока / Щілини',bar:'Прогрес-бар з ударом'}[a]}</button>`).join('')}</div>
+    <button class="vtbtn" style="margin-top:10px;width:100%" onclick="playIntro()">${ico('eye',16)} Переглянути</button>
   </div></div></div>
   <div class="sec-title">Посилання</div>
   <div class="sec-card"><div class="sec-row"><div class="sec-ico">${ico('cloud')}</div><div class="sec-info"><div class="sec-label">Mega — хмарне сховище</div>
@@ -2048,7 +2234,7 @@ async function submitPasswordChange(){
   const err=document.getElementById('pw-err');err.textContent='';
   if(!currentPassword||!newPassword||!confirmPassword){err.textContent='❌ Заповни всі поля';return;}
   const btn=document.getElementById('pw-save');btn.disabled=true;btn.textContent='Змінюємо...';
-  try{const r=await fetch('/.netlify/functions/change-password',{method:'POST',headers:{'Content-Type':'application/json','X-TS-Device-ID':getDeviceId()},body:JSON.stringify({currentPassword,newPassword,confirmPassword})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Помилка');alert('Пароль змінено. Для безпеки всі старі сесії завершено. Увійди знову.');closePasswordChange();logoutAccountSilent();}catch(e){err.textContent='❌ '+e.message;btn.disabled=false;btn.textContent='Змінити пароль';}
+  try{const r=await fetch('/.netlify/functions/change-password',{method:'POST',headers:{'Content-Type':'application/json','X-TS-Device-ID':getDeviceId()},body:JSON.stringify({currentPassword,newPassword,confirmPassword})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Помилка');toast('✅ Пароль змінено. Всі старі сесії завершено, увійди знову.');closePasswordChange();setTimeout(logoutAccountSilent,2200);}catch(e){err.textContent='❌ '+e.message;btn.disabled=false;btn.textContent='Змінити пароль';}
 }
 function logoutAccountSilent(){['ts_userid','ts_username','ts_nickname','ts_token','ts_authed','ts_email','ts_is_admin'].forEach(k=>localStorage.removeItem(k));location.reload();}
 
@@ -2056,20 +2242,7 @@ function setTheme(t){cfg.theme=t;saveCfg();applyTheme();renderCfg();}
 function setFont(f){cfg.font=f;saveCfg();applyTheme();renderCfg();}
 function setTime24(v){cfg.time24=v;saveCfg();updateClock();renderCfg();}
 function setClockStyle(s){cfg.clockStyle=s;saveCfg();updateClock();renderCfg();}
-function setTabAnim(v){cfg.tabAnim=v;saveCfg();applyTheme();renderCfg();}
 function setBgPreset(v){cfg.bgPreset=v;saveCfg();applyTheme();renderCfg();}
-function setSplashAnim(v){cfg.splashAnim=v;saveCfg();applyTheme();renderCfg();}
-function previewSplash(){
-  const old=document.getElementById('splash-preview');
-  if(old)old.remove();
-  const div=document.createElement('div');
-  div.id='splash-preview';
-  div.className='splash-preview-wrap';
-  div.innerHTML=`<div class="splash-glow"></div><div class="splash-particles"><span></span><span></span><span></span><span></span><span></span><span></span></div><img src="icon-512.png" class="splash-logo" alt="TS"><div class="splash-title">РОЗКЛАД</div><div class="splash-sub">TS · Навчальний планер</div><div class="splash-bar-wrap"><div class="splash-bar"></div></div><div class="splash-dim"></div><div class="splash-curtain l"></div><div class="splash-curtain r"></div>`;
-  document.body.appendChild(div);
-  requestAnimationFrame(()=>document.body.setAttribute('data-splash',cfg.splashAnim||'classic'));
-  setTimeout(()=>div.remove(),3200);
-}
 function applyCfg(){cfg.name=document.getElementById('s-name').value.trim()||'Студенте';cfg.megaLink=document.getElementById('s-mega').value.trim()||'';saveCfg();alert('✅ Збережено!');}
 function resetAll(){if(!confirm('Скинути розклад?'))return;schedule=JSON.parse(JSON.stringify(DEF_SCH));subjects=JSON.parse(JSON.stringify(DEF_SUBJECTS));saveS();saveSubjs();alert('Скинуто!');render();}
 function exportData(){const blob=new Blob([JSON.stringify({schedule,subjects,cfg},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ts-rozklad-'+new Date().toLocaleDateString('uk-UA').replace(/\./g,'-')+'.json';a.click();URL.revokeObjectURL(url);}
@@ -2383,7 +2556,7 @@ async function checkAdminRole(){
       body:JSON.stringify({action:'my-role'})
     });
     localStorage.setItem('ts_is_admin',res.ok?'1':'0');
-    if(typeof render==='function')render();
+    if(typeof softRender==='function')softRender();
   }catch{}
 }
 
@@ -2573,7 +2746,7 @@ function queueServerSync(immediate=false,retriesLeft=3){
   const run=()=>{
     syncInFlight=fetch('/.netlify/functions/save-schedule',{
       method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},
-      body:JSON.stringify({schedule,subjects,cfg,notes,oneOffLessons,satRotation,healthJournal,healthGoals,baseUpdatedAt:lastSyncedTs})
+      body:JSON.stringify({schedule,subjects,cfg,notes,oneOffLessons,satRotation,healthJournal,healthGoals,study,baseUpdatedAt:lastSyncedTs})
     }).then(async res=>{
       if(res.status===409){
         // Another device saved first. Don't throw away whatever's still
@@ -2623,7 +2796,8 @@ async function pullFromServer(){
     healthJournal=data.healthJournal&&typeof data.healthJournal==='object'?data.healthJournal:healthJournal;
     localStorage.setItem('ts_health',JSON.stringify(healthJournal));
     if(data.healthGoals&&typeof data.healthGoals==='object'){healthGoals={...HL_DEFAULT_GOALS,...data.healthGoals};localStorage.setItem('ts_health_goals',JSON.stringify(healthGoals));}
-    cfg={...cfg,...(data.theme?{theme:data.theme,font:data.font,time24:data.time24,megaLink:data.megaLink,glass:data.glass,animBg:data.animBg,gradText:data.gradText,clockStyle:data.clockStyle,clockSecs:data.clockSecs,tabAnim:data.tabAnim,bgPreset:data.bgPreset,splashAnim:data.splashAnim,periods:data.periods||cfg.periods}:{}),notif10:data.notif10!==false,notif5:data.notif5!==false,holidayFx:data.holidayFx!==false,waterReminder:data.waterReminder!==false,breakReminder:data.breakReminder!==false,dailySummary:data.dailySummary!==false};
+    if(data.study&&typeof data.study==='object'){study={abs:[],pts:[],tg:{},rm:{},...data.study};localStorage.setItem('ts_study',JSON.stringify(study));}
+    cfg={...cfg,...(data.theme?{theme:data.theme,font:data.font,time24:data.time24,megaLink:data.megaLink,glass:data.glass,animBg:data.animBg,gradText:data.gradText,clockStyle:data.clockStyle,clockSecs:data.clockSecs,tabAnim:data.tabAnim,bgPreset:data.bgPreset,splashAnim:data.splashAnim,bento:data.bento||cfg.bento,periods:data.periods||cfg.periods}:{}),notif10:data.notif10!==false,notif5:data.notif5!==false,holidayFx:data.holidayFx!==false,waterReminder:data.waterReminder!==false,breakReminder:data.breakReminder!==false,dailySummary:data.dailySummary!==false};
     applyTheme();
     localStorage.setItem('ts_sch',JSON.stringify(schedule));
     localStorage.setItem('ts_subjs',JSON.stringify(subjects));
@@ -2632,7 +2806,7 @@ async function pullFromServer(){
     lastSyncedTs=data.updatedAt;
     localStorage.setItem('ts_sync_ts',String(lastSyncedTs));
     applyingRemote=false;
-    render();
+    softRender();
     updateBellBadge();
     sendScheduleToSW();
   }catch(err){
@@ -2965,7 +3139,8 @@ async function sendAiChat(override){
   const input=document.getElementById('ai-chat-input');
   const typed=typeof override==='string'?override:(input.value||'');
   const text=typed.trim();
-  if((!text&&!aiFiles.length)||aiPendingActions.length)return;
+  if(!text&&!aiFiles.length)return;
+  if(aiPendingActions.length){aiPendingActions=[];aiChatHistory.push({role:'assistant',content:'Попередню дію скасовано.'});}
   if(aiState&&aiState.enabled===false){aiChatHistory.push({role:'assistant',content:aiState.message||'ІІ вимкнено.'});renderAiChatList();return;}
   const files=aiFiles.slice();
   if(typeof override!=='string'){input.value='';aiGrowInput(input);}
@@ -3082,6 +3257,653 @@ window.addEventListener('load',()=>setTimeout(()=>{
 },3500));
 setInterval(()=>{if(localStorage.getItem('ts_authed')==='1'&&document.visibilityState==='visible')pullFromServer();},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&localStorage.getItem('ts_authed')==='1')pullFromServer();});
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+/* ---- toasts replace native alert() ---- */
+const tw=document.createElement('div');tw.id='toasts';tw.setAttribute('aria-live','polite');document.body.appendChild(tw);
+window.toast=function(msg,kind){msg=String(msg==null?'':msg);const m=msg.match(/^\s*(✅|❌|⚠️|ℹ️)\s*/);
+  if(m){kind=kind||{'✅':'ok','❌':'err','⚠️':'warn','ℹ️':'info'}[m[1]];msg=msg.slice(m[0].length);}
+  const el=document.createElement('div');el.className='toast '+(kind||'info');el.textContent=msg;
+  const rm=()=>{el.classList.remove('in');setTimeout(()=>el.remove(),260)};el.onclick=rm;tw.appendChild(el);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));setTimeout(rm,msg.length>90?5200:3200);
+  while(tw.children.length>3)tw.firstChild.remove();};
+window.alert=m=>window.toast(m);
+/* ---- haptics + local flags ---- */
+window.haptic=function(test){try{if(!navigator.vibrate){if(test)toast('ℹ️ Цей пристрій не підтримує вібрацію');return}
+  if(test||localStorage.getItem('ts_haptics')!=='0')navigator.vibrate(10)}catch(e){}};
+window.setLocalFlag=function(k,on){try{localStorage.setItem(k,on?'1':'0')}catch(e){}};
+/* ---- mobile tab bar + bottom sheet ---- */
+const MAIN=['today','week','notes','health'];
+function btns(){return[...document.querySelectorAll('.tabs .tab-btn')]}
+window.initMobileNav=function(){const bs=btns(),mk=t=>bs[ALL_TABS.indexOf(t)].innerHTML;
+  $('mnav').innerHTML=MAIN.map(t=>`<button class="mn-b" data-tab="${t}" onclick="switchTab('${t}')">${mk(t)}</button>`).join('')+'<button class="mn-b" id="mn-more" onclick="openMsheet()" aria-label="Ще"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg><span>Ще</span></button>';
+  $('msheet-g').innerHTML=ALL_TABS.filter(t=>!MAIN.includes(t)).map(t=>`<button class="ms-b" data-tab="${t}" onclick="closeMsheet();switchTab('${t}')">${mk(t)}</button>`).join('');
+  syncMnav(ctab)};
+window.syncMnav=function(t){document.querySelectorAll('#mnav .mn-b[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  const m=$('mn-more');if(m)m.classList.toggle('on',!MAIN.includes(t));document.querySelectorAll('#msheet-g .ms-b').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))};
+window.openMsheet=function(){haptic();$('msheet').classList.add('open');$('msheet-bg').classList.add('open')};
+window.closeMsheet=function(){$('msheet').classList.remove('open');$('msheet-bg').classList.remove('open')};
+/* ---- appearance popover: outside click + Esc ---- */
+const THEMES=[['blue','#2563eb','Синій'],['green','#00d68f','Зелений'],['purple','#8b5cf6','Фіолет'],['cyan','#06b6d4','Блакитний'],['orange','#f97316','Помаранч'],['pink','#ec4899','Рожевий'],['red','#ef4444','Червоний'],['yellow','#facc15','Жовтий'],['lime','#a3e635','Лайм'],['white','#e8eaf2','Світла'],['cozy','#e0a458','Cozy']];
+function fillPop(){$('viewpop').innerHTML='<h4>Тема</h4><div class="vp-grid">'+THEMES.map(([id,c,l])=>`<button class="${cfg.theme===id?'on':''}" onclick="setTheme('${id}');fillViewPop()" aria-label="${l}"><i style="background:${c}"></i>${l}</button>`).join('')+`</div><div class="vp-c"><input type="color" value="${cfg.customColor||'#2563eb'}" oninput="setCustomColor(this.value)" aria-label="Свій колір"><span>Свій колір акценту</span></div>`}
+window.fillViewPop=fillPop;
+function setPop(open){const p=$('viewpop'),b=$('view-btn');if(open)fillPop();p.classList.toggle('open',open);b.setAttribute('aria-expanded',open)}
+window.toggleViewPop=function(e){e.stopPropagation();setPop(!$('viewpop').classList.contains('open'))};
+document.addEventListener('pointerdown',e=>{const p=$('viewpop');if(p.classList.contains('open')&&!p.contains(e.target)&&!$('view-btn').contains(e.target))setPop(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){setPop(false);closeMsheet()}});
+/* ---- one-time-code cells (sync into the original hidden input) ---- */
+function otpify(id){const el=$(id);if(!el||el.dataset.otp)return;el.dataset.otp=1;el.style.display='none';
+  const w=document.createElement('div');w.className='otp';w.innerHTML='<input inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Цифра коду">'.repeat(6);el.after(w);
+  const c=[...w.children],sync=()=>{el.value=c.map(x=>x.value).join('')};
+  c.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,'').slice(-1);sync();if(x.value&&c[i+1])c[i+1].focus()};
+    x.onkeydown=e=>{if(e.key==='Backspace'&&!x.value&&c[i-1])c[i-1].focus();if(e.key==='Enter')el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))};
+    x.onpaste=e=>{const d=((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\D/g,'').slice(0,6);if(!d)return;e.preventDefault();c.forEach((y,j)=>y.value=d[j]||'');sync();c[Math.min(d.length,5)].focus()}})}
+function otpReset(){document.querySelectorAll('.otp input').forEach(i=>i.value='')}
+['reg-code','login2-code','forgot-code','account-email-code'].forEach(otpify);
+const _sv=window.showAuthView;window.showAuthView=function(v){otpReset();return _sv.apply(this,arguments)};
+const _se=window.showEmailSetupStep;window.showEmailSetupStep=function(){otpReset();return _se.apply(this,arguments)};
+/* ---- password strength ---- */
+const rp=$('reg-password');if(rp){const m=document.createElement('div');m.className='meter';m.innerHTML='<i></i><i></i><i></i><i></i>';rp.closest('.pass-wrap').after(m);
+  rp.addEventListener('input',()=>{const v=rp.value,n=(v.length>=8)+(/\d/.test(v))+(/[A-Z]/.test(v)&&/[a-z]/.test(v))+(v.length>=12);m.querySelectorAll('i').forEach((x,i)=>x.className=i<n?(n>=3?'g':'s'):'')})}
+/* ---- connection status ---- */
+window.addEventListener('online',()=>{if(localStorage.getItem('ts_authed')==='1'){Promise.resolve(queueServerSync(true)).then(()=>toast('✅ Зв’язок відновлено, дані синхронізовано')).catch(()=>toast('✅ Зв’язок відновлено'))}else toast('✅ Зв’язок відновлено')});
+initMobileNav();
+})();
+</script>
+<script>
+/* ===== Bento «Сьогодні»: grid snap + FLIP drag/resize ===== */
+(function(){
+const $=id=>document.getElementById(id),COLS=12,ROW=84,GAP=12,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const isM=()=>matchMedia('(max-width:820px)').matches,RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fmtHM=m=>m>=60?`${Math.floor(m/60)} год${m%60?' '+m%60+' хв':''}`:`${m} хв`;
+/* ---------- tile contents ---------- */
+function ctx(){const {tot:nm}=now(),di=todayIdx(),ts=dayKey(),sdi=effIdx(di,ts),rot=di===5&&satRotation.enabled;
+  const slots=[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===ts)].sort((a,b)=>t2m(a.time)-t2m(b.time));
+  return{nm,di,sdi,rot,slots,cur:slots.find(s=>stat(s,nm)==='on'),nxt:slots.find(s=>stat(s,nm)==='up'),done:slots.filter(s=>stat(s,nm)==='done'),name:cfg.name||localStorage.getItem('ts_nickname')||'Студенте'}}
+const linkBtns=(s,c1,c2)=>`<div class="btn-row">${s.link?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="${c1}">${ico('video',14)} Увійти</a>`:''}${s.gclass?`<a href="${esc(s.gclass)}" target="_blank" rel="noopener" class="${c2}">${ico('cap',14)} Клас</a>`:''}</div>`;
+function nowState(C){return C.cur?'on':(C.done.length&&C.nxt)?'break':C.nxt?'next':'idle'}
+function nowHtml(C){const{cur,nxt,slots,nm,name,di,rot,done}=C,st=nowState(C);
+  if(st==='on'){const s=getSubj(cur.subjId),a=t2m(cur.time),e=a+cur.duration,pct=clamp(Math.round((nm-a)/cur.duration*100),0,100);
+    return`<span class="bt-live"><i></i>Іде пара</span><div class="bt-h">${esc(s.name)}</div>${s.teacher?`<div class="bt-mu">${ico('user',13)} ${esc(s.teacher)}</div>`:''}<div class="bt-mu">${m2t(a)} — ${m2t(e)} · залишилось <b style="color:var(--success)">${fmtHM(e-nm)}</b></div><div class="bt-bar"><b style="width:${pct}%"></b></div><div class="bt-row"><span>Пройшло <b>${pct}%</b></span><span>Залишилось <b>${100-pct}%</b></span></div>${linkBtns(s,'btn-g','btn-b')}<div class="btn-row" style="margin-top:8px"><button class="btn-g" data-sid="${esc(s.id)}" onclick="btNote(this.dataset.sid)">Швидкий конспект</button><button class="btn-g" data-sid="${esc(s.id)}" onclick="btAsk(this.dataset.sid)">Запитати ІІ</button></div>`}
+  if(st==='break'){const s=getSubj(nxt.subjId);return`<span class="bt-live y"><i></i>Перерва</span><div class="bt-h">Відпочивай, ${esc(name)}!</div><div class="bt-mu">Наступна пара о ${m2t(t2m(nxt.time))} — через <b style="color:var(--warn)">${fmtHM(t2m(nxt.time)-nm)}</b></div><div class="bt-nx">Далі: <b>${esc(s.name)}</b></div>${linkBtns(s,'btn-y','btn-b')}`}
+  if(st==='next'){const s=getSubj(nxt.subjId);return`<span class="bt-live b"><i></i>Наступна пара</span><div class="bt-h">${esc(s.name)}</div>${s.teacher?`<div class="bt-mu">${ico('user',13)} ${esc(s.teacher)}</div>`:''}<div class="bt-mu">Початок о ${m2t(t2m(nxt.time))} · через <b style="color:var(--accent2)">${fmtHM(t2m(nxt.time)-nm)}</b></div>${linkBtns(s,'btn-b','btn-g')}`}
+  if(slots.length)return`<div class="bt-big0">✅</div><div class="bt-h">Всі пари завершено!</div><div class="bt-mu">Гарного відпочинку, ${esc(name)}</div>`;
+  const off=isWeekend(di)&&!rot;return`<div class="bt-big0">${off?'🎉':'📭'}</div><div class="bt-h">${off?'Сьогодні вихідний!':'Сьогодні пар немає'}</div><div class="bt-mu">${off?'Відпочивай':'Можна зайнятися нотатками'}, ${esc(name)}</div>`}
+function dayHtml(C){const{slots,nm,done,cur,nxt,di,rot,sdi}=C;
+  if(!slots.length)return`<h2>${DAYS[di]}</h2><div class="bt-mu">Сьогодні пар немає</div>`;
+  const left=slots.length-done.length,end=Math.max(...slots.map(s=>t2m(s.time)+s.duration)),dp=dayProgress(slots,nm);
+  return`<h2>${DAYS[di]}${rot?' · за '+SAT_ROT_DAYS[sdi]:''}<span>${nm<end?'до кінця: '+fmtHM(end-nm):'день завершено'}</span></h2>
+  <div class="bt-big">${left} <small>з ${slots.length} ${pluralUk(slots.length,'пари','пар','пар')} залишилось</small></div>
+  <div class="bt-bar a"><b style="width:${dp}%"></b></div>
+  <div class="bt-row"><span>Пройдено <b>${done.length}</b></span><span>Зараз <b>${cur?1:0}</b></span><span>Далі <b>${Math.max(0,slots.length-done.length-(cur?1:0))}</b></span></div>
+  ${nxt?`<div class="bt-nx">Далі: <b>${esc(getSubj(nxt.subjId).name)}</b> о ${m2t(t2m(nxt.time))}</div>`:''}`}
+function lessonsHtml(C){const{slots,nm}=C;if(!slots.length)return`<h2>Розклад на сьогодні</h2><div class="bt-mu">Пар немає</div>`;
+  return`<h2>Розклад на сьогодні <span>${C.done.length}/${slots.length} пар</span></h2>`+slots.map((sl,i)=>{const s=getSubj(sl.subjId),st=stat(sl,nm),clr={on:'var(--success)',up:'var(--accent2)',done:'var(--text4)'},lbl={on:'Зараз',up:'Скоро',done:'Пройшла'};
+    return`<div class="bt-ls ${st}"><i style="background:${s.color}"></i><span class="n">${i+1}</span><div class="m"><b>${esc(s.name)}</b><small>${m2t(t2m(sl.time))}–${m2t(t2m(sl.time)+sl.duration)} · ${TYPE_LABELS[sl.type||'other']}</small></div><em style="color:${clr[st]}">${lbl[st]}</em></div>`}).join('')}
+function msgHtml(){const d=pickDailyMessage();return`<div class="bt-msg"><span>${d.icon}</span><div><b>${esc(d.title)}</b><p>${esc(d.text)}</p></div></div>`}
+function dlHtml(){const t=Date.now(),L=notes.filter(n=>!n.done&&n.deadline).sort((a,b)=>new Date(a.deadline)-new Date(b.deadline)).slice(0,6);
+  return`<h2>Дедлайни<button class="bt-lnk" onclick="switchTab('notes')">Усі →</button></h2>`+(L.length?L.map(n=>{const d=new Date(n.deadline),diff=Math.round((d-t)/6e4),c=diff<=0?'var(--danger)':diff<=1440?'var(--warn)':'var(--text4)',lab=diff<=0?'прострочено':diff<=1440?'через '+fmtHM(diff):String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+    return`<div class="bt-it" onclick="openEditNote('${n.id}')"><i style="background:${c}"></i><span>${esc(n.text)}</span><em>${lab}</em></div>`}).join(''):'<div class="bt-mu">Дедлайнів немає ✓</div>')}
+function healthHtml(){const e=healthJournal[dayKey()]||{},w=Number(e.water)||0,g=Math.max(1,Math.min(12,Number(healthGoals.water)||8));
+  return`<h2>Здоров’я<span>${w} / ${healthGoals.water} склянок</span></h2><div class="bt-w">${Array.from({length:g},(_,i)=>`<button class="${i<w?'f':''}" aria-label="Склянка ${i+1}" onclick="btWater(${i+1})"></button>`).join('')}</div><div class="bt-row"><span>Сон <b>${e.sleep!=null&&e.sleep!==''?e.sleep+' год':'—'}</b></span><span>Кроки <b>${e.steps?Number(e.steps).toLocaleString('uk-UA'):'—'}</b></span></div>`}
+function weekHtml(C){const mx=Math.max(1,...DAYS.map((_,i)=>(schedule[i]||[]).length));
+  return`<h2>Тиждень<span>${DAYS.reduce((s,_,i)=>s+(schedule[i]||[]).length,0)} пар</span></h2><div class="bt-bars">${DAYS.slice(0,6).map((d,i)=>`<div class="${i===C.di?'t':''}"><i style="height:${Math.max(6,(schedule[i]||[]).length/mx*100)}%"></i>${d.slice(0,2)}</div>`).join('')}</div>`}
+/* pomodoro */
+const P={len:1500,left:1500,run:false,id:0};
+const pf=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function pomoHtml(){return`<h2>Фокус</h2><div class="bt-pt" id="bt-pt">${pf(P.left)}</div><div class="bt-pm">${[[25,'25 хв'],[50,'50 хв'],[5,'Перерва']].map(([m,l])=>`<button class="${P.len===m*60?'on':''}" onclick="pomoSet(${m})">${l}</button>`).join('')}</div><button class="btn-b" onclick="pomoToggle()" id="bt-pb">${P.run?'Пауза':P.left<P.len?'Продовжити':'Почати'}</button>`}
+window.pomoSet=m=>{clearInterval(P.id);P.run=false;P.len=P.left=m*60;paint('pomo')};
+window.pomoToggle=()=>{haptic();if(P.run){clearInterval(P.id);P.run=false;return paint('pomo')}if(!P.left)P.left=P.len;P.run=true;
+  P.id=setInterval(()=>{P.left--;const e=$('bt-pt');if(e)e.textContent=pf(P.left);if(P.left<=0){clearInterval(P.id);P.run=false;try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(x){}toast('✅ Час вийшов!');paint('pomo')}},1000);paint('pomo')};
+window.btWater=n=>{const k=dayKey(),e=healthJournal[k]||(healthJournal[k]={});e.water=(Number(e.water)||0)===n?n-1:n;saveHealthJournal();haptic();paint('health')};
+const REG={
+ msg:{n:'Повідомлення дня',min:[3,1],html:msgHtml},
+ now:{n:'Пара зараз',min:[4,3],html:nowHtml},
+ day:{n:'День',min:[3,2],html:dayHtml},
+ lessons:{n:'Розклад дня',min:[4,2],html:lessonsHtml},
+ dl:{n:'Дедлайни',min:[3,2],html:dlHtml},
+ health:{n:'Здоров’я',min:[3,2],html:healthHtml},
+ week:{n:'Тиждень',min:[3,2],html:weekHtml},
+ pomo:{n:'Фокус',min:[3,3],html:pomoHtml},
+ note:{n:'Швидка нотатка',min:[3,2],html:()=>`<h2>Швидка нотатка</h2><div class="bt-qn"><input id="bt-qn-in" placeholder="Що потрібно зробити?" maxlength="300" onkeydown="if(event.key==='Enter')btQuick()"><button class="btn-b" onclick="btQuick()">Додати</button></div>`}};
+window.BT_REG=REG;
+window.btQuick=()=>{const i=document.getElementById('bt-qn-in'),t=(i&&i.value||'').trim();if(!t)return;notes.unshift({id:'n'+Date.now()+'_'+Math.random().toString(36).slice(2,8),text:t,deadline:null,done:false,createdAt:Date.now(),attachments:[]});saveNotes();if(typeof checkNoteReminders==='function')checkNoteReminders();i.value='';toast('✅ Нотатку додано');haptic();paint('dl')};
+const DEF={d:[{id:'msg',w:7,h:1},{id:'day',w:5,h:3},{id:'now',w:7,h:3},{id:'dl',w:5,h:2},{id:'lessons',w:7,h:3},{id:'health',w:5,h:2}],
+ m:[{id:'now',w:2},{id:'day',w:2},{id:'lessons',w:2},{id:'msg',w:2},{id:'dl',w:1},{id:'health',w:1}]};
+/* ---------- layout state ---------- */
+let LAY=[],editing=false,D=null,KEY='d',ENTER=true;
+const key=()=>isM()?'m':'d';
+function loadLay(){KEY=key();const S=cfg.bento&&cfg.bento[KEY],seen=new Set();
+  return(Array.isArray(S)?S:DEF[KEY]).filter(t=>t&&REG[t.id]&&!seen.has(t.id)&&seen.add(t.id)).map(t=>({id:t.id,w:clamp(+t.w||REG[t.id].min[0],KEY==='m'?1:REG[t.id].min[0],KEY==='m'?2:COLS),h:clamp(+t.h||REG[t.id].min[1],KEY==='m'?1:REG[t.id].min[1],8)}))}
+function saveLay(){cfg.bento={...(cfg.bento||{}),[KEY]:LAY.map(({id,w,h})=>({id,w,h}))};saveCfg()}
+const span=(el,t)=>{if(KEY==='m'){el.style.gridColumn='span '+t.w;el.style.gridRow=''}else{el.style.gridColumn='span '+t.w;el.style.gridRow='span '+t.h}};
+function mkTile(t,C){const r=REG[t.id],el=document.createElement('section');el.className='tile bt-'+t.id+(t.id==='now'?' st-'+nowState(C):'');el.dataset.id=t.id;span(el,t);
+  el.innerHTML=`<div class="bt-chrome"><button class="bt-b" data-act="drag" aria-label="Перетягнути ${r.n}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>${KEY==='m'?'<button class="bt-b" data-act="size" aria-label="Змінити ширину">↔</button>':''}<button class="bt-b" data-act="rm" aria-label="Прибрати">✕</button></div><div class="in">${r.html(C)}</div>${KEY==='m'?'':'<span class="bt-rz" data-act="rz" aria-label="Змінити розмір"></span>'}`;return el}
+function paint(id){if(D)return;const el=document.querySelector(`#bento .tile[data-id="${id}"]`);if(!el)return;const C=ctx(),i=el.querySelector('.in'),s=i.scrollTop;i.innerHTML=REG[id].html(C);i.scrollTop=s}
+window.renderBento=function(force){const root=$('tab-today');if(!root||(D))return;if(editing&&!force)return;
+  const keep={};root.querySelectorAll('.tile').forEach(t=>{const i=t.querySelector('.in');if(i)keep[t.dataset.id]=i.scrollTop});
+  LAY=loadLay();const C=ctx();
+  const hid=Object.keys(REG).filter(k=>!LAY.some(t=>t.id===k));
+  root.innerHTML=(editing?'':`<div class="bt-bar2"><button class="chip" onclick="toggleBentoEdit()">Налаштувати плитки</button></div>`)+
+   (editing?`<div class="bt-tray"><span>Додати:</span>${hid.map(k=>`<button class="chip" onclick="btAdd('${k}')">+ ${REG[k].n}</button>`).join('')||'<em>усі плитки на екрані</em>'}<span style="flex:1"></span><button class="chip" onclick="btReset()">Скинути</button><button class="chip on" onclick="toggleBentoEdit()">Готово</button></div>`:'')+
+   '<div class="bento'+(editing?' edit':'')+'" id="bento"></div>';
+  const g=$('bento');LAY.forEach((t,n)=>{const el=mkTile(t,C);el.style.setProperty('--i',n);g.appendChild(el);const i=el.querySelector('.in');if(keep[t.id])i.scrollTop=keep[t.id]});
+  if(ENTER){g.classList.add('bt-first');ENTER=false;setTimeout(()=>g.classList.remove('bt-first'),900)}
+  const b=$('bento-btn');if(b){b.textContent=editing?'Готово':'Плитки';b.classList.toggle('on',editing)}};
+window.toggleBentoEdit=function(){haptic();editing=!editing;renderBento(true)};
+function stopEdit(){if(editing){editing=false;if(ctab==='today')renderBento(true)}}
+window.btAdd=id=>{const m=REG[id].min,d=(DEF[key()]||[]).find(x=>x.id===id);LAY.push({id,w:d?d.w:Math.max(m[0],KEY==='m'?1:4),h:d?d.h||m[1]:Math.max(m[1],2)});saveLay();renderBento(true);const el=document.querySelector(`#bento .tile[data-id="${id}"]`);if(el){el.classList.add('bt-new');el.scrollIntoView({block:'nearest',behavior:'smooth'})}};
+window.btReset=()=>{if(!confirm('Повернути стандартну розкладку плиток?'))return;const c={...(cfg.bento||{})};delete c[key()];cfg.bento=c;saveCfg();renderBento(true);toast('✅ Розкладку скинуто')};
+/* ---------- FLIP ---------- */
+function flip(g,fn,skip){if(RM()){fn();return}const els=[...g.children].filter(c=>c!==skip),f=new Map(els.map(c=>[c,c.getBoundingClientRect()]));fn();
+  els.forEach(c=>{const a=f.get(c),b=c.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;if(!dx&&!dy)return;c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`;c.getBoundingClientRect();
+    c.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';c.style.transform='';const done=()=>{c.style.transition=''};c.addEventListener('transitionend',done,{once:true});setTimeout(done,260)})}
+/* ---------- pointer interactions ---------- */
+/* long-press / hold anywhere on a tile to pick it up */
+const INTER='button,a,input,textarea,select,label,[data-act],.bt-it,.bt-w';let LP=null;
+const blockScroll=e=>{if(D||(LP&&LP.armed))e.preventDefault()};
+function lpEnd(){removeEventListener('pointermove',lpMove);removeEventListener('pointerup',lpEnd);removeEventListener('pointercancel',lpEnd);if(LP&&LP.t)clearTimeout(LP.t);LP=null;if(!D)document.removeEventListener('touchmove',blockScroll)}
+function lpMove(e){if(!LP)return;LP.px=e.clientX;LP.py=e.clientY;const m=Math.abs(e.clientX-LP.x)+Math.abs(e.clientY-LP.y);
+  if(!LP.armed){if(editing&&!LP.touch&&m>5){pickup();return}if(m>9)lpEnd()}}
+function pickup(){const L=LP;if(!L)return;clearTimeout(L.t);removeEventListener('pointermove',lpMove);removeEventListener('pointerup',lpEnd);removeEventListener('pointercancel',lpEnd);LP=null;
+  if(!editing){editing=true;renderBento(true);haptic()}
+  const el=document.querySelector(`#bento .tile[data-id="${L.id}"]`);if(el)begin({clientX:L.px,clientY:L.py},el,'drag')}
+$('tab-today').addEventListener('pointerdown',e=>{if(D||e.button>0)return;const el=e.target.closest('.tile');if(!el||e.target.closest(INTER))return;
+  const touch=e.pointerType==='touch';LP={id:el.dataset.id,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,touch,armed:false};
+  if(!(editing&&!touch))LP.t=setTimeout(()=>{if(LP){LP.armed=true;pickup()}},editing?200:420);
+  document.addEventListener('touchmove',blockScroll,{passive:false});addEventListener('pointermove',lpMove);addEventListener('pointerup',lpEnd);addEventListener('pointercancel',lpEnd)});
+$('tab-today').addEventListener('contextmenu',e=>{if(LP||D||editing)e.preventDefault()});
+$('tab-today').addEventListener('pointerdown',e=>{if(!editing)return;const a=e.target.closest('[data-act]');if(!a)return;const el=a.closest('.tile'),act=a.dataset.act;
+  if(act==='rm'){e.preventDefault();LAY=LAY.filter(t=>t.id!==el.dataset.id);saveLay();el.classList.add('bt-out');setTimeout(()=>{flip(el.parentNode,()=>el.remove());renderBentoTray()},170);return}
+  if(act==='size'){e.preventDefault();const t=LAY.find(x=>x.id===el.dataset.id);t.w=t.w===2?1:2;saveLay();flip(el.parentNode,()=>span(el,t));haptic();return}
+  if(act==='drag'||act==='rz'){e.preventDefault();begin(e,el,act)}});
+function renderBentoTray(){const tr=document.querySelector('.bt-tray');if(!tr)return;const hid=Object.keys(REG).filter(k=>!LAY.some(t=>t.id===k));
+  tr.innerHTML=`<span>Додати:</span>${hid.map(k=>`<button class="chip" onclick="btAdd('${k}')">+ ${REG[k].n}</button>`).join('')||'<em>усі плитки на екрані</em>'}<span style="flex:1"></span><button class="chip" onclick="btReset()">Скинути</button><button class="chip on" onclick="toggleBentoEdit()">Готово</button>`}
+function begin(e,el,mode){const g=el.parentNode,r=el.getBoundingClientRect(),gh=document.createElement('div');gh.className='bt-ghost';gh.style.gridColumn=el.style.gridColumn;gh.style.gridRow=el.style.gridRow;if(KEY==='m')gh.style.height=r.height+'px';
+  el.after(gh);el.style.width=r.width+'px';el.style.height=r.height+'px';el.classList.add('bt-drag');if(mode==='rz')el.classList.add('bt-resz');
+  const t=LAY.find(x=>x.id===el.dataset.id);D={mode,el,g,gh,t,gx:e.clientX-r.left,gy:e.clientY-r.top,x0:e.clientX,y0:e.clientY,w0:r.width,h0:r.height,px:e.clientX,py:e.clientY,sw:t.w,sh:t.h,last:null,raf:0};
+  document.body.classList.add('bt-dragging');haptic();place();addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);D.raf=requestAnimationFrame(loop)}
+function mv(e){D.px=e.clientX;D.py=e.clientY;place()}
+function loop(){if(!D)return;const y=D.py;if(y<70)scrollBy(0,-14);else if(y>innerHeight-70)scrollBy(0,14);place();D.raf=requestAnimationFrame(loop)}
+function place(){const{el,g,gh}=D,gr=g.getBoundingClientRect();
+  if(D.mode==='drag'){el.style.transform=`translate(${D.px-gr.left-D.gx}px,${D.py-gr.top-D.gy}px) scale(1.02)`;
+    const lx=D.px-gr.left,ly=D.py-gr.top,kids=[...g.children],tg=kids.find(c=>c!==el&&c!==gh&&lx>=c.offsetLeft&&lx<=c.offsetLeft+c.offsetWidth&&ly>=c.offsetTop&&ly<=c.offsetTop+c.offsetHeight);
+    if(tg&&tg!==D.last){D.last=tg;const after=kids.indexOf(gh)<kids.indexOf(tg);flip(g,()=>tg[after?'after':'before'](gh),el);haptic()}else if(!tg)D.last=null}
+  else{const w=Math.max(120,D.w0+D.px-D.x0),h=Math.max(80,D.h0+D.py-D.y0);el.style.width=w+'px';el.style.height=h+'px';
+    const cw=(gr.width+GAP)/COLS,mn=REG[D.t.id].min,sw=clamp(Math.round((w+GAP)/cw),mn[0],COLS),sh=clamp(Math.round((h+GAP)/(ROW+GAP)),mn[1],8);
+    if(sw!==D.sw||sh!==D.sh){D.sw=sw;D.sh=sh;flip(g,()=>{gh.style.gridColumn='span '+sw;gh.style.gridRow='span '+sh},el);haptic()}
+    el.style.transform=`translate(${gh.offsetLeft}px,${gh.offsetTop}px)`}}
+function up(){document.removeEventListener('touchmove',blockScroll);removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);cancelAnimationFrame(D.raf);
+  const{el,g,gh,t}=D;el.classList.add('bt-settle');const r=gh.getBoundingClientRect();
+  el.style.transform=`translate(${gh.offsetLeft}px,${gh.offsetTop}px)`;el.style.width=r.width+'px';el.style.height=r.height+'px';
+  let fin=false;const end=()=>{if(fin)return;fin=true;if(D.mode==='rz'){t.w=D.sw;t.h=D.sh}
+    gh.replaceWith(el);el.classList.remove('bt-drag','bt-resz','bt-settle');el.style.cssText='';span(el,t);
+    LAY=[...g.children].filter(c=>c.classList&&c.classList.contains('tile')).map(c=>LAY.find(x=>x.id===c.dataset.id)).filter(Boolean);saveLay();D=null;document.body.classList.remove('bt-dragging')};
+  el.addEventListener('transitionend',end,{once:true});setTimeout(end,RM()?0:260)}
+/* ---------- wiring ---------- */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editing&&!D){editing=false;renderBento(true)}});
+const _sm=window.syncMnav;window.syncMnav=function(t){if(t!=='today')stopEdit();else ENTER=true;document.body.classList.add('tab-enter');clearTimeout(window.__te);window.__te=setTimeout(()=>document.body.classList.remove('tab-enter'),750);document.body.classList.toggle('on-today',t==='today');return _sm(t)};
+matchMedia('(max-width:820px)').addEventListener('change',()=>{if(!D&&ctab==='today')renderBento(true)});
+document.body.classList.toggle('on-today',ctab==='today');
+window.renderToday=()=>renderBento();
+renderBento(true);
+})();
+</script>
+<script>
+/* ===== v1.3: types, combobox, command palette, soft render ===== */
+(function(){
+const $=id=>document.getElementById(id);
+/* ---- extra lesson types ---- */
+Object.assign(TYPE_LABELS,{exam:'Екзамен',credit:'Залік',consult:'Консультація',teachprac:'Педпрактика'});
+Object.assign(TYPE_ICONS,{exam:'🎓',credit:'✅',consult:'🗨️',teachprac:'🏫'});
+Object.assign(TYPE_ICON_NAMES,{exam:'cap',credit:'check',consult:'message',teachprac:'user'});
+const ft=$('f-type');if(ft)ft.insertAdjacentHTML('beforeend','<option value="exam">🎓 Екзамен</option><option value="credit">✅ Залік</option><option value="consult">🗨️ Консультація</option><option value="teachprac">🏫 Педпрактика</option>');
+/* ---- do not wipe forms on background sync ---- */
+let pend=false;const busy=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('.content,.overlay:not(.hidden)')&&!a.closest('.cbx'))};
+window.softRender=function(){if(busy()){pend=true;return}pend=false;render()};
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy())softRender()},200));
+/* ---- searchable select ---- */
+function comboify(id){const sel=$(id);if(!sel||sel.dataset.cbx)return;sel.dataset.cbx=1;sel.style.display='none';
+  const w=document.createElement('div');w.className='cbx';w.innerHTML='<input class="fi cbx-in" autocomplete="off" spellcheck="false" placeholder="Почни вводити назву…" aria-label="Пошук"><div class="cbx-list" role="listbox"></div>';sel.after(w);
+  const inp=w.firstChild,list=w.lastChild;let items=[],act=-1,open=false;
+  const label=()=>{const o=sel.options[sel.selectedIndex];return o?o.textContent:''};
+  const build=q=>{const t=(q||'').trim().toLowerCase();items=[...sel.options].filter(o=>!t||o.textContent.toLowerCase().includes(t));act=items.length?0:-1;
+    list.innerHTML=items.length?items.map((o,i)=>`<div class="cbx-o${o.value===sel.value?' sel':''}${i===act?' act':''}" data-v="${o.value}" role="option">${o.dataset.c?`<i style="background:${o.dataset.c}"></i>`:''}<span>${o.textContent}</span></div>`).join(''):'<div class="cbx-e">Нічого не знайдено</div>'};
+  const show=()=>{open=true;build(inp.dataset.dirty?inp.value:'');w.classList.add('open')},hide=()=>{open=false;w.classList.remove('open');inp.value=label();delete inp.dataset.dirty};
+  const pick=v=>{sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));hide();inp.blur()};
+  const paintAct=()=>{[...list.children].forEach((c,i)=>c.classList.toggle('act',i===act));const a=list.children[act];if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'})};
+  inp.onfocus=()=>{inp.select();show()};inp.oninput=()=>{inp.dataset.dirty=1;build(inp.value);w.classList.add('open')};
+  inp.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();act=Math.min(items.length-1,act+1);paintAct()}else if(e.key==='ArrowUp'){e.preventDefault();act=Math.max(0,act-1);paintAct()}else if(e.key==='Enter'){e.preventDefault();if(items[act])pick(items[act].value)}else if(e.key==='Escape'){e.stopPropagation();hide();inp.blur()}};
+  list.onpointerdown=e=>{const o=e.target.closest('.cbx-o');if(o){e.preventDefault();pick(o.dataset.v)}};
+  inp.onblur=()=>setTimeout(hide,120);
+  w.refresh=()=>{inp.value=label()};w.refresh();sel._cbx=w}
+window.comboRefresh=id=>{const s=$(id);if(s&&s._cbx)s._cbx.refresh()};
+const _bs=window.buildSubjSel;window.buildSubjSel=function(sel){_bs.apply(this,arguments);const s=$('f-subj');[...s.options].forEach(o=>{const sj=subjects.find(x=>x.id===o.value);if(sj)o.dataset.c=sj.color});comboRefresh('f-subj')};
+comboify('f-subj');
+/* ---- command palette (Ctrl/Cmd + K) ---- */
+const host=document.createElement('div');host.id='cmdk';host.className='cmdk';host.innerHTML='<div class="cmdk-box" role="dialog" aria-label="Пошук і команди"><input id="cmdk-in" placeholder="Знайти розділ, предмет, нотатку або запитати ІІ…" autocomplete="off" spellcheck="false"><div class="cmdk-list" id="cmdk-list"></div><div class="cmdk-foot"><span>↑↓ вибір</span><span>Enter виконати</span><span>Esc закрити</span></div></div>';document.body.appendChild(host);
+let cs=[],ci=0;
+function cmds(q){const t=q.trim().toLowerCase(),A=[];
+  const tabs=[['today','Сьогодні'],['week','Тиждень'],['all','Всі пари'],['subjects','Предмети'],['calendar','Календар'],['lectures','Лекції'],['edit','Редактор розкладу'],['notes','Нотатки'],['health',"Здоров'я"],['help','Довідка'],['settings','Налаштування']];
+  tabs.forEach(([k,n])=>A.push({g:'Розділи',t:n,k:'перейти розділ вкладка '+n,run:()=>switchTab(k)}));
+  A.push({g:'Дії',t:'Нова нотатка',k:'додати нотатку дедлайн',run:()=>{switchTab('notes');openAddNote()}},
+    {g:'Дії',t:'Нова пара',k:'додати пару розклад екзамен практика',run:()=>{switchTab('edit');openAddSlot(Math.min(todayIdx(),4))}},
+    {g:'Дії',t:'Запустити таймер фокусу',k:'pomodoro помодоро таймер фокус',run:()=>{switchTab('today');setTimeout(()=>{if(!document.querySelector('.bt-pomo'))btAdd('pomo');pomoToggle()},60)}},
+    {g:'Дії',t:'Налаштувати плитки на головній',k:'плитки віджети кастомізація',run:()=>{switchTab('today');setTimeout(toggleBentoEdit,60)}},
+    {g:'Дії',t:'Відкрити ІІ-помічника',k:'ai ші ід помічник чат',run:()=>toggleAiChat()});
+  [['blue','Синя'],['green','Зелена'],['purple','Фіолетова'],['orange','Помаранчева'],['white','Світла'],['cozy','Cozy']].forEach(([k,n])=>A.push({g:'Вигляд',t:'Тема: '+n,k:'тема колір вигляд '+n,run:()=>setTheme(k)}));
+  subjects.forEach(s=>A.push({g:'Предмети',t:s.name,k:(s.teacher||'')+' предмет',sub:s.teacher||'',run:()=>switchTab('subjects')}));
+  notes.filter(n=>!n.done).forEach(n=>A.push({g:'Нотатки',t:n.text.slice(0,70),k:'нотатка',run:()=>{switchTab('notes');openEditNote(n.id)}}));
+  let r=t?A.filter(a=>(a.t+' '+a.k).toLowerCase().includes(t)).sort((a,b)=>(b.t.toLowerCase().startsWith(t)?1:0)-(a.t.toLowerCase().startsWith(t)?1:0)):A.filter(a=>a.g==='Розділи'||a.g==='Дії');
+  if(t.length>1)r.push({g:'ІІ',t:'Запитати ІІ: «'+q.trim().slice(0,60)+'»',run:()=>{const p=$('ai-chat-panel');if(!p||!p.classList.contains('open'))toggleAiChat();setTimeout(()=>{const i=$('ai-chat-input');if(i){i.value=q.trim();sendAiChat()}},250)}});
+  return r.slice(0,40)}
+function draw(){const q=$('cmdk-in').value;cs=cmds(q);ci=Math.min(ci,Math.max(0,cs.length-1));let g='',h='';
+  cs.forEach((c,i)=>{if(c.g!==g){g=c.g;h+=`<div class="cmdk-g">${g}</div>`}h+=`<div class="cmdk-i${i===ci?' on':''}" data-i="${i}"><span>${esc(c.t)}</span>${c.sub?`<small>${esc(c.sub)}</small>`:''}</div>`});
+  $('cmdk-list').innerHTML=h||'<div class="cmdk-e">Нічого не знайдено</div>'}
+window.openCmdk=function(){host.classList.add('open');$('cmdk-in').value='';ci=0;draw();setTimeout(()=>$('cmdk-in').focus(),30)};
+window.closeCmdk=function(){host.classList.remove('open')};
+function run(i){const c=cs[i];if(!c)return;closeCmdk();haptic();setTimeout(c.run,60)}
+$('cmdk-in').oninput=()=>{ci=0;draw()};
+$('cmdk-in').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();ci=Math.min(cs.length-1,ci+1);draw();sc()}else if(e.key==='ArrowUp'){e.preventDefault();ci=Math.max(0,ci-1);draw();sc()}else if(e.key==='Enter'){e.preventDefault();run(ci)}};
+const sc=()=>{const e=document.querySelector('.cmdk-i.on');if(e)e.scrollIntoView({block:'nearest'})};
+$('cmdk-list').onclick=e=>{const i=e.target.closest('.cmdk-i');if(i)run(+i.dataset.i)};
+$('cmdk-list').onmousemove=e=>{const i=e.target.closest('.cmdk-i');if(i&&+i.dataset.i!==ci){ci=+i.dataset.i;document.querySelectorAll('.cmdk-i').forEach((x,j)=>x.classList.toggle('on',j===ci))}};
+host.onpointerdown=e=>{if(e.target===host)closeCmdk()};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){if(localStorage.getItem('ts_authed')!=='1')return;e.preventDefault();host.classList.contains('open')?closeCmdk():openCmdk()}else if(e.key==='Escape'&&host.classList.contains('open'))closeCmdk()});
+})();
+</script>
+<script>
+
+(function() {
+  var intro = document.getElementById('tsd-intro');
+  var canvas = document.getElementById('tsd-intro-canvas');
+  var splash = document.getElementById('splash');
+  var sbar = document.querySelector('#splash .sp-bar i');
+  var st = document.getElementById('splash-st');
+  var hi = document.getElementById('splash-hi');
+  if (!intro || !canvas) return;
+  var ctx = canvas.getContext('2d');
+  var rafId = null;
+  var splashTimer = null;
+
+  function resizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function easeOutExpo(t) { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+  function easeInOutCubic(t) { return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
+  function snapTension(t) { return 1 - Math.pow(1 - t, 5); }
+
+  function drawArc(x0, y0, cx, cy, x1, y1, col, lw) {
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = lw || 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSharpBlade(x0, y0, tipX, tipY, x1, y1, col, lw) {
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 18;
+    ctx.lineWidth = lw || 3;
+    ctx.lineCap = 'square';
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function playClassicSplash() {
+    if (!splash) return;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    intro.style.display = 'none';
+    clearTimeout(splashTimer);
+
+    var hr = new Date().getHours();
+    if (hi) hi.textContent = (hr < 5 ? 'Доброї ночі' : hr < 12 ? 'Доброго ранку' : hr < 18 ? 'Доброго дня' : 'Доброго вечора') + ', ' + ((typeof cfg!=='undefined'&&cfg.name)||localStorage.getItem('ts_nickname')||'Студенте');
+    if (st) st.textContent = 'Синхронізація розкладу…';
+
+    splash.classList.remove('out', 'gone');
+    splash.style.display = 'flex';
+    if (sbar) {
+      var nb = sbar.cloneNode(false);
+      sbar.parentNode.replaceChild(nb, sbar);
+      sbar = nb;
+    }
+
+    setTimeout(function() { if (st) st.textContent = 'Готово'; }, 650);
+    splashTimer = setTimeout(function() {
+      splash.classList.add('out');
+      setTimeout(function() {
+        splash.classList.add('gone');
+        splash.style.display = '';
+      }, 520);
+    }, 1150);
+  }
+
+  function playLoginReveal() {
+    var mode = (typeof cfg!=='undefined'&&cfg.splashAnim)||'classic';
+    if (mode === 'classic') {
+      playClassicSplash();
+      return;
+    }
+
+    if (splash) splash.classList.add('gone');
+    if (rafId) cancelAnimationFrame(rafId);
+    resizeCanvas();
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var cs = getComputedStyle(document.body);
+    var bgCol = (cs.getPropertyValue('--bg') || '#0e1015').trim() || '#0e1015';
+    var lineCol = (cs.getPropertyValue('--accent') || '#5b8cff').trim() || '#5b8cff';
+
+    intro.style.display = 'block';
+    intro.style.opacity = '1';
+    var start = performance.now();
+
+    function step(now) {
+      var t = now - start;
+      document.documentElement.classList.remove('intro-cv');
+      ctx.clearRect(0, 0, w, h);
+
+      /* 1. Хвиля / Струна */
+      if (mode === 'wave') {
+        var dur = 1100;
+        var p = Math.min(1, t / dur);
+
+        if (p < 0.25) {
+          var k = snapTension(p / 0.25);
+          ctx.fillStyle = bgCol;
+          ctx.fillRect(0, 0, w, h);
+          var half = (w * 0.5) * k;
+          drawArc(w * 0.5 - half, h * 0.5, w * 0.5, h * 0.5, w * 0.5 + half, h * 0.5, lineCol, 2.4);
+        } else if (p < 0.52) {
+          var k = easeInOutCubic((p - 0.25) / 0.27);
+          ctx.fillStyle = bgCol;
+          ctx.fillRect(0, 0, w, h);
+          var sag = h * 0.5 + k * Math.min(85, h * 0.11);
+          drawArc(0, h * 0.5, w * 0.5, sag, w, h * 0.5, lineCol, 2.4);
+        } else {
+          var k = easeOutExpo((p - 0.52) / 0.48);
+          var curtainTop = h * (1 - k);
+          var edgeY = (h * 0.5) * (1 - k);
+          var ctrlY = (h * 0.5 + Math.min(85, h * 0.11)) * (1 - k);
+
+          ctx.fillStyle = bgCol;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(w, 0);
+          ctx.lineTo(w, edgeY);
+          ctx.quadraticCurveTo(w * 0.5, ctrlY, 0, edgeY);
+          ctx.closePath();
+          ctx.fill();
+
+          if (curtainTop > 2) {
+            drawArc(0, edgeY, w * 0.5, ctrlY, w, edgeY, lineCol, 2.4);
+          }
+        }
+
+        if (p < 1) rafId = requestAnimationFrame(step);
+        else intro.style.display = 'none';
+        return;
+      }
+
+      /* 2. Струна / Катана */
+      if (mode === 'katana') {
+        var dur = 820;
+        var p = Math.min(1, t / dur);
+        ctx.fillStyle = bgCol;
+
+        if (p < 0.36) {
+          var k = snapTension(p / 0.36);
+          ctx.fillRect(0, 0, w, h);
+          var endX = w * k;
+          var endY = h * (0.28 + 0.44 * k);
+          drawSharpBlade(0, h * 0.28, endX, endY, endX, endY, lineCol, 3.2);
+        } else {
+          var k = snapTension((p - 0.36) / 0.64);
+          var yL = (h * 0.28) * (1 - k);
+          var yR = (h * 0.72) * (1 - k);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(w, 0);
+          ctx.lineTo(w, yR);
+          ctx.lineTo(0, yL);
+          ctx.closePath();
+          ctx.fill();
+          if (yL > 1 || yR > 1) {
+            drawSharpBlade(0, yL, w, yR, w, yR, lineCol, 3.2);
+          }
+        }
+
+        if (p < 1) rafId = requestAnimationFrame(step);
+        else intro.style.display = 'none';
+        return;
+      }
+
+      /* 3. Розкриття ока / Щілини */
+      if (mode === 'eye') {
+        var dur = 1000;
+        var p = Math.min(1, t / dur);
+        var openAmt = p < 0.2 ? 0 : easeInOutCubic((p - 0.2) / 0.8);
+        var gap = openAmt * (h * 0.55);
+        var arch = openAmt * Math.min(150, h * 0.2);
+        var topY = h * 0.5 - gap;
+        var botY = h * 0.5 + gap;
+
+        ctx.fillStyle = bgCol;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(w, topY);
+        ctx.quadraticCurveTo(w * 0.5, topY - arch, 0, topY);
+        ctx.closePath(); ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(0, botY);
+        ctx.quadraticCurveTo(w * 0.5, botY + arch, w, botY);
+        ctx.lineTo(w, h); ctx.lineTo(0, h);
+        ctx.closePath(); ctx.fill();
+
+        if (openAmt < 0.99) {
+          drawArc(0, topY, w * 0.5, topY - arch, w, topY, lineCol, 2.5);
+          drawArc(0, botY, w * 0.5, botY + arch, w, botY, lineCol, 2.5);
+        }
+        if (p < 1) rafId = requestAnimationFrame(step);
+        else intro.style.display = 'none';
+        return;
+      }
+
+      /* 4. Прогрес-бар з ударом */
+      var dur = 1120;
+      var p = Math.min(1, t / dur);
+      var barX = w * 0.16;
+      var barW = w * 0.68;
+      var barY = h * 0.52;
+
+      if (p < 0.52) {
+        var prog = easeInOutCubic(p / 0.52);
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(barX, barY - 2, barW, 4);
+
+        ctx.save();
+        ctx.fillStyle = lineCol;
+        ctx.shadowColor = lineCol;
+        ctx.shadowBlur = 14;
+        ctx.fillRect(barX, barY - 3, barW * prog, 6);
+        ctx.restore();
+      } else if (p < 0.72) {
+        var hit = snapTension((p - 0.52) / 0.2);
+        var kickX = hit * 18;
+        var dropY = hit * Math.min(140, h * 0.18);
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.fillStyle = lineCol;
+        ctx.shadowColor = lineCol;
+        ctx.shadowBlur = 20;
+        ctx.fillRect(barX + kickX, barY + dropY - 3, barW, 6);
+        ctx.restore();
+      } else {
+        var away = easeOutExpo((p - 0.72) / 0.28);
+        var curtainH = h * (1 - away);
+        var curBarY = (barY + Math.min(140, h * 0.18)) * (1 - away);
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, w, curtainH);
+        if (curtainH > 4) {
+          ctx.fillStyle = lineCol;
+          ctx.fillRect(barX + 18, curBarY - 3, barW, 6);
+        }
+      }
+
+      if (p < 1) rafId = requestAnimationFrame(step);
+      else intro.style.display = 'none';
+    }
+
+    rafId = requestAnimationFrame(step);
+  }
+
+  window.playIntro = function () {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) { playClassicSplash(); return; }
+    playLoginReveal();
+  };
+})();
+
+/* ---- v1.4 glue ---- */
+(function(){
+const $=id=>document.getElementById(id);
+function fillFoot(){const n=(cfg.name||localStorage.getItem('ts_nickname')||'Студенте').trim()||'Студенте';if($('sf-name'))$('sf-name').textContent=n;if($('sf-av'))$('sf-av').textContent=n[0].toUpperCase()}
+fillFoot();const _ac=window.applyCfg;if(typeof _ac==='function')window.applyCfg=function(){const r=_ac.apply(this,arguments);fillFoot();return r};
+window.fillFoot=fillFoot;
+if(document.documentElement.classList.contains('intro-cv'))playIntro();
+})();
+</script>
+<script>
+/* ===== v1.5 icons ===== */
+Object.assign(ICON_PATHS,{
+user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>',
+phone:'<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+signal:'<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
+palette:'<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor"/>',
+type:'<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
+clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+calendar:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+check:'<path d="M20 6 9 17l-5-5"/>',chevDown:'<path d="m6 9 6 6 6-6"/>',chevUp:'<path d="m18 15-6-6-6 6"/>',
+cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+edit3:'<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+eye:'<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+eyeOff:'<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+key:'<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+layers:'<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+monitor:'<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
+refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+rocket:'<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+sparkles:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+timer:'<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
+trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+video:'<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+watch:'<circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.64h2.72a2 2 0 0 0 2-1.64l.8-4"/>',
+waves:'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
+flask:'<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+message:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+pin:'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>'});
+</script>
+<script>
+/* ===== v1.6 study: absences, points calculator, semester countdown ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const uid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>dayKey();
+function stats(id){const A=study.abs.filter(x=>x.s===id),P=study.pts.filter(x=>x.s===id);const ab=A.reduce((n,x)=>n+(x.n||1),0),v=P.reduce((n,x)=>n+x.v,0),m=P.reduce((n,x)=>n+x.m,0);
+  return{ab,v,m,items:P.length,pct:m?Math.round(v/m*100):null,tg:Number(study.tg[id])||60,rm:Number(study.rm&&study.rm[id])||0}}
+function refresh(){try{if(typeof renderSubjects==='function')renderSubjects();if(typeof renderToday==='function')renderToday()}catch(e){}}
+/* ---------- subjects tab ---------- */
+window.renderSubjects=function(){
+  let h=`<div class="sx-head"><div class="sx-t">Предмети · успішність</div><button class="btn-b" onclick="openAddSubject()">+ Додати</button></div>`;
+  subjects.forEach(subj=>{const days=[];DAYS.forEach((_,di)=>{if((schedule[di]||[]).some(sl=>sl.subjId===subj.id))days.push(DS[di])});const S=stats(subj.id);
+    const bar=S.pct==null?'':`<div class="sx-bar"><b style="width:${Math.min(100,S.pct)}%;background:${S.pct>=S.tg?'var(--success)':'var(--warn)'}"></b><i style="left:${S.tg}%"></i></div>`;
+    h+=`<div class="card sx" data-sid="${esc(subj.id)}" onclick="studyOpen(this.dataset.sid)"><div class="sx-r"><div class="subj-dot" style="background:${esc(subj.color)}"></div><div class="subj-info"><div class="subj-name">${esc(subj.name)}</div><div class="subj-teacher">${subj.teacher?esc(subj.teacher):'Викладач не вказаний'}</div>${days.length?`<div style="margin-top:5px">${days.map(d=>`<span class="chip">${d}</span>`).join(' ')}</div>`:''}</div>
+      <div class="sx-k"><div><b>${S.ab}</b><small>Н-ок</small></div><div><b>${S.pct==null?'—':S.pct+'%'}</b><small>${S.m?S.v+'/'+S.m:'бали'}</small></div></div>
+      <button class="sx-e" data-sid="${esc(subj.id)}" onclick="event.stopPropagation();openEditSubject(this.dataset.sid)" aria-label="Редагувати предмет">${ico('edit3',16)}</button></div>${bar}</div>`});
+  if(!subjects.length)h+=`<div class="es"><div class="es-i">📚</div><b>Предметів поки немає</b><p>Додай перший предмет, щоб вести пропуски та бали.</p><button class="btn-b" onclick="openAddSubject()">+ Додати предмет</button></div>`;
+  $('tab-subjects').innerHTML=h};
+/* ---------- study modal ---------- */
+const ov=document.createElement('div');ov.className='overlay hidden';ov.id='study-overlay';ov.onclick=e=>{if(e.target===ov)studyClose()};ov.innerHTML='<div class="modal"><div class="mhandle"></div><div id="study-body"></div></div>';document.body.appendChild(ov);
+let cur=null;
+window.studyClose=()=>ov.classList.add('hidden');
+window.studyOpen=id=>{if(!subjects.some(s=>s.id===id))return;cur=id;studyDraw();ov.classList.remove('hidden')};
+function calc(S){const total=S.m+S.rm;if(!total)return{t:'Додай бали та вкажи, скільки ще можна набрати.',c:''};const need=Math.ceil(total*S.tg/100-S.v);
+  if(need<=0)return{t:`✅ Мінімум ${S.tg}% уже набрано`,c:'ok'};
+  if(need>S.rm)return{t:`⚠️ Навіть з максимумом за решту (${S.rm}) не вистачає ${need-S.rm} балів до ${S.tg}%`,c:'bad'};
+  return{t:`Потрібно ще ${need} із ${S.rm} можливих балів (${Math.round(need/S.rm*100)}% від решти)`,c:'warn'}}
+function studyDraw(){const sj=subjects.find(s=>s.id===cur);if(!sj)return;const S=stats(cur),c=calc(S);const A=study.abs.filter(x=>x.s===cur).sort((a,b)=>b.d.localeCompare(a.d)),P=study.pts.filter(x=>x.s===cur).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  const fd=d=>d?d.split('-').reverse().join('.'):'';
+  $('study-body').innerHTML=`<div class="mtitle" style="display:flex;gap:10px;align-items:center"><span class="subj-dot" style="background:${esc(sj.color)}"></span>${esc(sj.name)}</div>
+  <div class="st-sum"><div><b>${S.ab}</b><small>Н-ок</small></div><div><b>${S.pct==null?'—':S.pct+'%'}</b><small>${S.m?S.v+' / '+S.m:'бали'}</small></div><div><b>${S.tg}%</b><small>ціль</small></div></div>
+  <div class="st-sec">Калькулятор балів</div>
+  <div class="st-grid"><label>Потрібний % для заліку<input type="number" inputmode="numeric" min="1" max="100" value="${S.tg}" onchange="studySet('tg',this.value)"></label><label>Скільки ще можна набрати (бали)<input type="number" inputmode="numeric" min="0" max="1000" value="${S.rm}" onchange="studySet('rm',this.value)"></label></div>
+  <div class="st-res ${c.c}">${c.t}</div>
+  <div class="st-sec">Бали <span>${P.length}</span></div>
+  ${P.map(x=>`<div class="st-it"><span>${esc(x.t||'Робота')}</span><em>${x.v}/${x.m}</em><button data-id="${esc(x.id)}" onclick="studyDel('pts',this.dataset.id)" aria-label="Видалити">✕</button></div>`).join('')||'<div class="st-e">Ще немає балів</div>'}
+  <div class="st-add"><input id="sp-t" placeholder="Модуль / лаба" maxlength="100"><input id="sp-v" type="number" inputmode="decimal" placeholder="бали" min="0" max="1000"><input id="sp-m" type="number" inputmode="decimal" placeholder="макс." min="1" max="1000"><button class="btn-b" onclick="studyAddPts()">+</button></div>
+  <div class="st-sec">Пропуски (Н-ки) <span>${S.ab}</span></div>
+  ${A.map(x=>`<div class="st-it"><span>${fd(x.d)}${x.r?' · '+esc(x.r):''}</span><em>${x.n} ${x.n>1?'пари':'пара'}</em><button data-id="${esc(x.id)}" onclick="studyDel('abs',this.dataset.id)" aria-label="Видалити">✕</button></div>`).join('')||'<div class="st-e">Пропусків немає 🎉</div>'}
+  <div class="st-add"><input id="sa-d" type="date" value="${today()}"><select id="sa-n"><option value="1">1 пара</option><option value="2">2 пари</option><option value="3">3 пари</option><option value="4">4 пари</option></select><input id="sa-r" placeholder="Причина (необов’язково)" maxlength="120"><button class="btn-b" onclick="studyAddAbs()">+</button></div>
+  <div class="mbtns"><button class="mbcancel" onclick="studyClose()" style="width:100%">Закрити</button></div>`}
+window.studySet=(k,v)=>{v=Math.max(k==='tg'?1:0,Math.min(k==='tg'?100:1000,Math.round(Number(v)||0)));if(k==='tg')study.tg[cur]=v;else{study.rm=study.rm||{};study.rm[cur]=v}saveStudy();studyDraw();refresh()};
+window.studyAddPts=()=>{const t=$('sp-t').value.trim().slice(0,100),v=Number($('sp-v').value),m=Number($('sp-m').value);if(!(m>0)||!(v>=0)||v>m*1.5){toast('⚠️ Вкажи бали та максимум (бали не більші за максимум)');return}
+  study.pts.push({id:uid(),s:cur,t,v:Math.round(v*10)/10,m:Math.round(m*10)/10,d:today()});saveStudy();haptic();studyDraw();refresh()};
+window.studyAddAbs=()=>{const d=$('sa-d').value||today(),n=Number($('sa-n').value)||1,r=$('sa-r').value.trim().slice(0,120);study.abs.push({id:uid(),s:cur,d,n,r});saveStudy();haptic();toast('✅ Пропуск записано');studyDraw();refresh()};
+window.studyDel=(k,id)=>{study[k]=study[k].filter(x=>x.id!==id);saveStudy();studyDraw();refresh()};
+/* ---------- semester countdown ---------- */
+const dleft=ds=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||''))return null;const a=new Date();a.setHours(0,0,0,0);const [y,m,d]=ds.split('-').map(Number);return Math.round((new Date(y,m-1,d)-a)/864e5)};
+const dword=n=>n+' '+pluralUk(Math.abs(n),'день','дні','днів');
+window.semOpen=()=>{const S=cfg.semester||{};$('study-body').innerHTML=`<div class="mtitle">Семестр</div><div class="hint2">Вкажи дати, і на головній з’являться відлік і прогрес.</div>
+  <div class="st-grid" style="grid-template-columns:1fr"><label>Початок семестру<input id="sm-s" type="date" value="${esc(S.start||'')}"></label><label>Початок сесії / кінець семестру<input id="sm-e" type="date" value="${esc(S.session||'')}"></label><label>Початок канікул<input id="sm-h" type="date" value="${esc(S.holidays||'')}"></label></div>
+  <div class="mbtns"><button class="mbcancel" onclick="studyClose()">Скасувати</button><button class="mbsave" onclick="semSave()">Зберегти</button></div>`;ov.classList.remove('hidden')};
+window.semSave=()=>{const g=id=>/^\d{4}-\d{2}-\d{2}$/.test($(id).value)?$(id).value:'';cfg.semester={start:g('sm-s'),session:g('sm-e'),holidays:g('sm-h')};saveCfg();studyClose();refresh();toast('✅ Дати збережено')};
+/* ---------- bento tiles ---------- */
+BT_REG.study={n:'Успішність / Пропуски',min:[3,2],html:()=>{const rows=subjects.map(s=>({s,S:stats(s.id)})).filter(r=>r.S.items||r.S.ab);
+  const V=rows.reduce((n,r)=>n+r.S.v,0),M=rows.reduce((n,r)=>n+r.S.m,0),AB=study.abs.reduce((n,x)=>n+(x.n||1),0);
+  return`<h2>Успішність<span>Н-ок: ${AB}</span></h2><div class="bt-big">${M?Math.round(V/M*100)+'<small>%</small>':'—'} <small>${M?V+' з '+M+' балів':'Додай бали в «Предметах»'}</small></div>`+rows.slice(0,5).map(r=>`<div class="bt-it" data-sid="${esc(r.s.id)}" onclick="studyOpen(this.dataset.sid)"><i style="background:${esc(r.s.color)}"></i><span>${esc(r.s.name)}</span><em>${r.S.pct==null?'':r.S.pct+'% · '}Н ${r.S.ab}</em></div>`).join('')}};
+BT_REG.semester={n:'До сесії / канікул',min:[3,2],html:()=>{const S=cfg.semester||{},ds=dleft(S.session),dh=dleft(S.holidays);
+  if(ds==null&&dh==null)return`<h2>Семестр</h2><div class="bt-mu">Задай дати сесії та канікул, і тут з’явиться відлік.</div><button class="btn-b" style="margin-top:12px" onclick="semOpen()">Задати дати</button>`;
+  const st=S.start?dleft(S.start):null,end=dleft(S.session||S.holidays),pr=(st!=null&&end!=null&&st-end!==0)?Math.max(0,Math.min(100,Math.round(-st/(end-st)*100))):0;
+  const line=(l,d)=>d==null?'':`<div class="bt-cd"><b style="color:${d<0?'var(--text4)':d<=14?'var(--warn)':'var(--text)'}">${d<0?'позаду':d===0?'сьогодні':d}</b><span>${d>0?pluralUk(d,'день','дні','днів')+' ':''}${l}</span></div>`;
+  return`<h2>Семестр<button class="bt-lnk" onclick="semOpen()">Змінити</button></h2><div class="bt-cds">${line('до сесії',ds)}${line('до канікул',dh)}</div><div class="bt-bar a"><b style="width:${pr}%"></b></div><div class="bt-row"><span>Пройшло <b>${pr}%</b></span></div>`}};
+/* ---------- now-tile helpers ---------- */
+window.btNote=id=>{const s=getSubj(id),d=new Date(),dd=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');openAddNote();const f=$('nf-text');f.value=`Конспект: ${s.name} (${dd})\n`;setTimeout(()=>{f.focus();f.setSelectionRange(f.value.length,f.value.length)},80)};
+window.btAsk=id=>{const s=getSubj(id),p=$('ai-chat-panel');if(!p||!p.classList.contains('open'))toggleAiChat();setTimeout(()=>{const i=$('ai-chat-input');if(i){i.value=`Зараз пара «${s.name}». `;i.focus()}},260)};
+})();
 </script>
 </body>
 </html>

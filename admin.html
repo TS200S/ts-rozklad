@@ -2,147 +2,225 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <title>Адмін-панель — TS_Daily</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700;800&family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#080a10;--bg2:#0d1020;--bg3:#131828;--border:#1e2540;--text:#e8eef8;--text2:#98a8c8;--text3:#5a6888;--accent:#2563eb;--accent2:#60a5fa;--danger:#ef4444;--warn:#f59e0b;--success:#10b981;--radius:14px}
-*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;padding:20px}h1{font-family:Orbitron,sans-serif;font-size:22px;margin-bottom:4px;background:linear-gradient(135deg,#60a5fa,#2563eb);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}.sub{color:var(--text3);font-size:13px;margin-bottom:18px}.state{padding:40px 20px;text-align:center;color:var(--text2)}.state.err{color:var(--danger)}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.btn,.refresh{border:none;padding:8px 12px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}.refresh{background:var(--accent);color:#fff}.btn.blue{background:rgba(37,99,235,.15);color:var(--accent2)}.btn.ban{background:rgba(245,158,11,.15);color:var(--warn)}.btn.unban{background:rgba(16,185,129,.15);color:var(--success)}.btn.del{background:rgba(239,68,68,.15);color:var(--danger)}.btn.gray{background:rgba(152,168,200,.12);color:var(--text2)}.btn:disabled{opacity:.5;cursor:default}.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.tab{background:var(--bg2);color:var(--text2);border:1px solid var(--border);padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:800}.tab.active{background:rgba(37,99,235,.18);color:var(--accent2);border-color:rgba(96,165,250,.35)}.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px}.wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{padding:10px 9px;text-align:left;font-size:12px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--text3);font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.5px}tr:last-child td{border-bottom:none}.mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2)}.badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:10px;font-weight:800}.badge.ok{background:rgba(16,185,129,.15);color:var(--success)}.badge.banned{background:rgba(239,68,68,.15);color:var(--danger)}.badge.admin{background:rgba(96,165,250,.15);color:var(--accent2)}.iplist{display:flex;gap:4px;flex-wrap:wrap}.ip{font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--bg3);padding:3px 5px;border-radius:5px;color:var(--text2)}.muted{color:var(--text3)}.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:18px}.box{width:min(760px,100%);max-height:90vh;overflow:auto;background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.5)}.box h2{font-size:18px;margin-bottom:5px}.box .hint{color:var(--text3);font-size:12px;margin-bottom:14px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}.row:last-child{border-bottom:0}.device{font-weight:800}.small{font-size:11px;color:var(--text3);margin-top:3px}.field{display:grid;gap:6px;margin-bottom:10px}.field label{font-size:11px;color:var(--text3);font-weight:800}.field input,.field select,.field textarea{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg3);color:var(--text);font:inherit;outline:none}.field textarea{min-height:70px;resize:vertical}.checks{display:grid;gap:8px;padding:10px 0}.check{display:flex;gap:8px;align-items:center;color:var(--text2);font-size:12px}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}.dangerbox{padding:10px;border:1px solid rgba(239,68,68,.25);background:rgba(239,68,68,.06);border-radius:10px;color:#fca5a5;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.stat{padding:12px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}.stat b{display:block;font-size:18px}.stat span{font-size:10px;color:var(--text3)}.security-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}.security-item{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg3)}.security-item .top{display:flex;justify-content:space-between;gap:8px;align-items:center}.security-item .detail{font-size:11px;color:var(--text3);margin-top:5px;line-height:1.4}.security-summary{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--bg2);margin-bottom:12px}.security-summary.pass{border-color:rgba(16,185,129,.35)}.security-summary.warn{border-color:rgba(245,158,11,.35)}.security-summary.fail{border-color:rgba(239,68,68,.4)}@media(max-width:700px){body{padding:10px}.stats{grid-template-columns:repeat(2,1fr)}.security-grid{grid-template-columns:1fr}}
-
-/* v5 admin visual layer */
-body{background:radial-gradient(circle at 12% 0%,rgba(37,99,235,.13),transparent 30%),radial-gradient(circle at 92% 8%,rgba(139,92,246,.10),transparent 26%),var(--bg);max-width:1500px;margin:0 auto}
-.admin-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:18px 2px 20px;margin-bottom:4px}
-.hero-kicker{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:var(--accent2);font-weight:900;margin-bottom:6px}
-.hero-title{display:flex;align-items:center;gap:10px;font-family:Orbitron,sans-serif;font-size:24px;font-weight:900}
-.hero-title .shield{filter:drop-shadow(0 0 10px rgba(96,165,250,.35))}
-.hero-meta{color:var(--text3);font-size:12px;margin-top:6px}
-.hero-chip{border:1px solid rgba(96,165,250,.22);background:rgba(37,99,235,.10);color:var(--accent2);padding:8px 11px;border-radius:12px;font-size:11px;font-weight:800;white-space:nowrap}
-.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.stat{position:relative;overflow:hidden;padding:16px;border-radius:16px;background:linear-gradient(145deg,rgba(19,24,40,.98),rgba(13,16,32,.98));box-shadow:0 10px 35px rgba(0,0,0,.18)}
-.stat:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-35px;top:-35px;background:rgba(96,165,250,.08);filter:blur(2px)}
-.stat b{font-size:25px;font-family:'JetBrains Mono',monospace}
-.stat span{font-size:10px;letter-spacing:.7px;text-transform:uppercase}
-.tabs{gap:8px}
-.tab{transition:.2s transform,.2s border-color,.2s background;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-.tab:hover{transform:translateY(-1px)}
-.panel{background:rgba(13,16,32,.88);box-shadow:0 16px 50px rgba(0,0,0,.20)}
-th{position:sticky;top:0;background:var(--bg2);z-index:2}
-tbody tr{transition:background .15s}
-tbody tr:hover{background:rgba(96,165,250,.035)}
-.btn,.refresh{transition:.16s transform,.16s filter}
-.btn:hover,.refresh:hover{transform:translateY(-1px);filter:brightness(1.08)}
-.modal{background:rgba(2,4,10,.80)}
-.box{box-shadow:0 25px 90px rgba(0,0,0,.65);border-color:rgba(96,165,250,.18)}
-@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.admin-hero{align-items:flex-start;flex-direction:column}}
-@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.hero-title{font-size:20px}}
-
-/* AI admin tab */
-.cfg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
-.aicheck{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer}
-.aicheck input{width:16px;height:16px}
-.aibar{height:4px;border-radius:3px;background:var(--bg3);margin-top:5px;overflow:hidden}.aibar i{display:block;height:100%;background:var(--accent2)}
-#aiDiagResult .security-grid{display:grid;gap:8px}
+.sk{position:relative;overflow:hidden;background:var(--bg3);border-radius:10px}.sk:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);transform:translateX(-100%);animation:skm 1.3s infinite}@keyframes skm{to{transform:translateX(100%)}}
+:root{--bg:#0e1015;--bg2:#12151c;--bg3:#171a23;--bg4:#1d212c;--line:#262b38;--line2:#323a4d;--text:#e9ecf3;--mute:#8b93a7;--dim:#5b6378;--acc:#5b8cff;--acc2:#8fb0ff;--accbg:rgba(91,140,255,.14);--ok:#3ecf8e;--warn:#f5b04c;--bad:#f0616d;--r:14px;--ease:cubic-bezier(.2,.8,.2,1);--font:'Onest',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc2)}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh;min-height:100dvh}
+.side{background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px;gap:2px;position:sticky;top:0;height:100vh;height:100dvh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 4px;font-weight:700;font-size:15px}
+.logo{width:28px;height:28px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--dim);margin-top:-2px}
+.nav-s{font-size:11px;color:var(--dim);font-weight:600;letter-spacing:.8px;text-transform:uppercase;padding:16px 12px 6px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--mute);font-weight:500;width:100%;text-align:left;transition:background-color .18s,color .18s,transform .16s var(--ease)}
+.nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav:hover{background:var(--bg3);color:var(--text)}.nav.on{background:var(--accbg);color:var(--acc2)}.nav:active{transform:scale(.98)}
+.nav .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.sp{flex:1}
+.me{display:flex;align-items:center;gap:10px;padding:10px;border-top:1px solid var(--line);margin-top:8px;color:var(--mute);font-size:13px}
+.av{width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc2);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+main{min-width:0;padding:0 28px 60px;max-width:1280px;width:100%}
+.top{display:flex;align-items:center;gap:12px;padding:20px 0 16px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.top h1{font-size:22px;font-weight:700;letter-spacing:-.01em}.top-r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);border-radius:9px;padding:6px 11px;color:var(--mute);font-weight:500;font-size:12.5px;background:var(--bg3);display:inline-flex;gap:6px;align-items:center}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok)}.chip.off i{background:var(--dim)}
+#content{animation:fadeUp .22s var(--ease)}@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}}
+/* generic */
+.panel,.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:12px}
+.card h3,.panel h3{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:10px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.btn,.refresh{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-weight:600;font-size:13px;transition:background-color .18s,border-color .18s,transform .16s var(--ease),opacity .18s;display:inline-flex;gap:6px;align-items:center;text-decoration:none;color:var(--text)}
+.btn:hover,.refresh:hover{border-color:var(--line2)}.btn:active,.refresh:active{transform:scale(.98)}.btn:disabled{opacity:.5;cursor:default}
+.btn.blue,.refresh{background:var(--accbg);border-color:transparent;color:var(--acc2)}.btn.pri{background:var(--acc);color:#fff;border-color:transparent}
+.btn.del,.btn.ban{background:rgba(240,97,109,.12);color:var(--bad);border-color:transparent}.btn.unban{background:rgba(62,207,142,.12);color:var(--ok);border-color:transparent}
+.btn.gray{background:var(--bg3);color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.stat b{display:block;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}.stat span{color:var(--mute);font-size:12.5px}
+.badge{display:inline-block;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:600;background:var(--bg4);color:var(--mute)}
+.badge.ok{background:rgba(62,207,142,.14);color:var(--ok)}.badge.banned{background:rgba(240,97,109,.14);color:var(--bad)}.badge.admin{background:var(--accbg);color:var(--acc2)}
+.mono{font-family:var(--mono);font-size:12.5px}.muted{color:var(--mute)}.small{font-size:12px;color:var(--mute)}
+.state{padding:28px 16px;text-align:center;color:var(--mute)}.state.err{color:var(--bad)}
+.hint{color:var(--mute);font-size:13px;margin-bottom:12px}
+.dangerbox{border:1px solid rgba(240,97,109,.35);background:rgba(240,97,109,.08);color:var(--text);border-radius:10px;padding:10px 12px;font-size:13px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11.5px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;padding:8px 10px}td{padding:11px 10px;border-top:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer;transition:background-color .15s}tr.click:hover{background:var(--bg3)}
+.iplist{display:flex;gap:4px;flex-wrap:wrap}.ip{font-family:var(--mono);font-size:11.5px;background:var(--bg4);border-radius:6px;padding:1px 6px;color:var(--mute)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.device{font-weight:600}
+.field{margin-bottom:12px}.field label{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:5px}
+.field input,.field select,.field textarea,.search{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;transition:border-color .18s,box-shadow .18s}
+.field textarea{min-height:70px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus,.search:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.checks{margin-bottom:12px}.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text)}.check input{width:auto}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pill{border:1px solid var(--line);border-radius:9px;padding:6px 11px;color:var(--mute);font-size:12.5px;font-weight:500;background:var(--bg3);transition:all .18s}.pill:hover{color:var(--text)}.pill.on{background:var(--accbg);color:var(--acc2);border-color:var(--acc)}
+.search{max-width:320px}
+.security-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.security-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg3)}.security-item .top{display:flex;justify-content:space-between;gap:8px;font-weight:600;position:static;padding:0;background:none;backdrop-filter:none}.security-item .detail{color:var(--mute);font-size:12.5px;margin-top:4px}
+.security-summary{border-radius:12px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--line);background:var(--bg3);font-weight:600}.security-summary.pass{border-color:rgba(62,207,142,.4)}.security-summary.warn{border-color:rgba(245,176,76,.4)}.security-summary.fail{border-color:rgba(240,97,109,.4)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tab{border:1px solid var(--line);border-radius:9px;padding:6px 11px;color:var(--mute);background:var(--bg3)}.tab.active{background:var(--accbg);color:var(--acc2);border-color:var(--acc)}
+/* modal + drawer */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+.modal.show{opacity:1;visibility:visible;transition:opacity .2s ease}
+.box{background:var(--bg2);border:1px solid var(--line2);border-radius:18px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto;transform:translateY(16px) scale(.98);transition:transform .26s var(--ease)}
+.modal.show .box{transform:none}
+.box h2{font-size:18px;letter-spacing:-.01em;margin-bottom:6px}.box .hint{margin-bottom:14px}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}.otp input{height:52px;text-align:center;font-family:var(--mono);font-size:22px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0;width:100%}.otp input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.err-l{color:var(--bad);font-size:12.5px;min-height:18px;margin-top:6px}
+.drawer-bg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .22s}.drawer-bg.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);z-index:91;background:var(--bg2);border-left:1px solid var(--line);transform:translateX(104%);transition:transform .3s var(--ease);overflow:auto;padding:22px}
+.drawer.show{transform:none}
+.dh{display:flex;gap:12px;align-items:center;margin-bottom:16px}.dh .av{width:44px;height:44px;font-size:17px}.dh h2{font-size:18px}.dh .x{margin-left:auto;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);color:var(--mute)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.kv div{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.kv small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.dact{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.dsec{margin-top:18px}.dsec h3{font-size:13px;color:var(--mute);font-weight:600;margin-bottom:6px}
+/* toasts */
+#toasts{position:fixed;right:16px;bottom:16px;z-index:300;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;max-width:min(360px,calc(100vw - 32px));background:var(--bg3);border:1px solid var(--line2);border-left:3px solid var(--acc);border-radius:11px;padding:10px 14px;font-size:13px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(10px);transition:opacity .22s var(--ease),transform .22s var(--ease)}
+.toast.in{opacity:1;transform:none}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--bad)}
+/* denied hero */
+.hero{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:34px;padding:24px;flex-wrap:wrap}
+.hero svg{width:230px;height:auto;cursor:pointer;animation:bob 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.hero .eye{transform-origin:center;transform-box:fill-box;animation:blink 4.5s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.hero .ant{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
+.bubble{position:relative;max-width:360px;background:var(--bg2);border:1px solid var(--line2);border-radius:18px;padding:20px 22px}
+.bubble:before{content:"";position:absolute;left:-9px;top:50px;width:16px;height:16px;background:var(--bg2);border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);transform:rotate(45deg)}
+.bubble h1{font-size:26px;letter-spacing:-.02em;margin-bottom:6px}.bubble p{color:var(--mute);margin-bottom:16px}
+@media(max-width:820px){.bubble:before{left:50%;top:-9px;margin-left:-8px;transform:rotate(135deg)}}
+/* mobile */
+@media(max-width:820px){
+ .app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 8px;gap:4px;border-right:0;border-bottom:1px solid var(--line)}
+ .brand,.nav-s,.me,.sp{display:none}.nav{width:auto;white-space:nowrap;flex:none}
+ main{padding:0 14px 40px}.top{padding-top:14px}
+ table.cards thead{display:none}table.cards tr{display:block;border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin-bottom:10px;background:var(--bg3)}
+ table.cards td{display:flex;justify-content:space-between;gap:12px;border:0;padding:6px 0;text-align:right}table.cards td:before{content:attr(data-l);color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;text-align:left}
+ .kv{grid-template-columns:1fr}input,select,textarea{font-size:16px!important}
+ #toasts{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;left:12px;right:12px;align-items:stretch}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="admin-hero"><div><div class="hero-kicker">TS_Daily · Security Center</div><div class="hero-title"><span class="shield">🛡️</span> Адмін-панель</div><div class="hero-meta">Керування акаунтами, сесіями, IP та безпекою</div></div><div class="hero-chip">● СИСТЕМА ОНЛАЙН</div></div>
-<div id="root"><div class="state">Завантаження...</div></div>
-
-<div class="modal" id="modal">
-  <div class="box" id="modalBox"></div>
-</div>
-
+<div id="root"></div>
+<div class="drawer-bg" id="dbg" onclick="closeDrawer()"></div><aside class="drawer" id="drawer" aria-label="Деталі акаунта"></aside>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div id="toasts" aria-live="polite"></div>
 <script>
 const API='/.netlify/functions/admin';
-let users=[], currentTab='users', currentAdmin='', currentIsMaster=false;
-function getDeviceId(){let id=localStorage.getItem('ts_device_id');if(!id){id=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));localStorage.setItem('ts_device_id',id);}return id;}
-function authHeaders(){return {'X-TS-Device-ID':getDeviceId()};}
-let adminReauthPromise=null;
+/* ---- safe click callbacks: user data never goes through HTML/JS parsing ---- */
+let CB=[];function cb(fn,...a){if(CB.length>4000)CB=[];CB.push([fn,a]);return `onclick="CBRUN(${CB.length-1})"`}
+function CBRUN(i){const c=CB[i];if(c)c[0](...c[1])}
+let users=[],tab='overview',me='',isMaster=false,ufilter='all',uq='',stepUntil=0,modalClose=null,openedUser=null;
+const $=id=>document.getElementById(id);
+/* ---- toasts, modal, confirm ---- */
+function toast(msg,kind){msg=String(msg==null?'':msg);const m=msg.match(/^\s*(✅|❌|⚠️|ℹ️)\s*/);if(m){kind=kind||{'✅':'ok','❌':'err','⚠️':'warn','ℹ️':'info'}[m[1]];msg=msg.slice(m[0].length)}
+  const el=document.createElement('div');el.className='toast '+(kind||'');el.textContent=msg;const rm=()=>{el.classList.remove('in');setTimeout(()=>el.remove(),250)};el.onclick=rm;$('toasts').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));setTimeout(rm,msg.length>90?5200:3200)}
+window.alert=m=>toast(m);
+function openModal(html,onClose){$('modalBox').innerHTML=html;modalClose=onClose||null;$('modal').classList.add('show');const f=$('modalBox').querySelector('input,textarea,select');if(f&&innerWidth>820)setTimeout(()=>f.focus(),60)}
+function closeModal(){$('modal').classList.remove('show');const c=modalClose;modalClose=null;if(c)c()}
+$('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('modal').classList.contains('show'))closeModal();else closeDrawer()}});
+function askConfirm(text,o={}){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;res(v)};
+  openModal(`<h2>${esc(o.title||'Підтверди дію')}</h2><div class="hint">${esc(text)}</div><div class="actions"><button class="btn gray" id="cf-n">Скасувати</button><button class="btn ${o.danger===false?'pri':'del'}" id="cf-y">${esc(o.ok||'Так, виконати')}</button></div>`,()=>fin(false));
+  $('cf-n').onclick=()=>closeModal();$('cf-y').onclick=()=>{fin(true);modalClose=null;closeModal()}})}
+/* ---- api ---- */
+function getDeviceId(){let id=localStorage.getItem('ts_device_id');if(!id){id=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));localStorage.setItem('ts_device_id',id)}return id}
+function authHeaders(){return {'X-TS-Device-ID':getDeviceId()}}
 async function rawAdmin(action,extra={}){const r=await fetch(API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({action,...extra})});const d=await r.json().catch(()=>({}));return {r,d}}
-async function ensureAdminReauth(){
-  if(adminReauthPromise)return adminReauthPromise;
-  adminReauthPromise=(async()=>{
-    const password=prompt('🔐 Пароль адмінки\n\nДля критичної операції введи ОКРЕМИЙ пароль адмінки.\nВін не зберігається в браузері.');
-    if(password===null||!password)return false;
-    const {r,d}=await rawAdmin('reauth-admin',{password});
-    if(r.status===409&&d.setupRequired){
-      if(confirm('Окремий пароль адмінки ще не створено. Створити його зараз?')){await setupAdminPassword();}
-      return false;
-    }
-    if(!r.ok){alert('❌ '+(d.error||'Не вдалося перевірити пароль адмінки'));return false;}
-    if(d.requires2FA){
-      const code=prompt(`📧 Код на email ${d.emailMasked||'адміністратора'}\n\nВведи 6-значний код із листа. Код дійсний 10 хвилин.`);
-      if(code===null||!code)return false;
-      const v=await rawAdmin('verify-admin-2fa',{code});
-      if(!v.r.ok){alert('❌ '+(v.d.error||'Невірний код 2FA'));return false;}
-    }
-    return true;
-  })().finally(()=>{adminReauthPromise=null});
-  return adminReauthPromise;
-}
-async function setupAdminPassword(){
-  const currentPassword=prompt('🔐 Введи поточний пароль\n\nЯкщо окремий пароль адмінки вже створено — введи саме його.\nЯкщо це перше налаштування — введи пароль звичайного акаунта.');
-  if(currentPassword===null||!currentPassword)return false;
-  const newPassword=prompt('🔑 Створи окремий пароль адмінки\n\nМінімум 12 символів. Не використовуй пароль звичайного акаунта.');
-  if(newPassword===null||!newPassword)return false;
-  const confirmPassword=prompt('🔑 Повтори пароль адмінки');
-  if(confirmPassword===null||!confirmPassword)return false;
-  const {r,d}=await rawAdmin('setup-admin-password-start',{currentPassword,newPassword,confirmPassword});
-  if(!r.ok){alert('❌ '+(d.error||'Не вдалося розпочати налаштування'));return false;}
-  const code=prompt(`📧 Код на email ${d.emailMasked||'адміністратора'}\n\nВведи 6-значний код для завершення створення пароля адмінки.`);
-  if(code===null||!code)return false;
-  const v=await rawAdmin('setup-admin-password-verify',{code});
-  if(!v.r.ok){alert('❌ '+(v.d.error||'Не вдалося створити пароль адмінки'));return false;}
-  alert(v.d.changed ? '✅ Пароль адмінки змінено. Інші адмінські сесії завершено.' : '✅ Окремий пароль адмінки створено.');
-  return true;
-}
-
-async function callAdmin(action,extra={},retry=true){
-  let {r,d}=await rawAdmin(action,extra);
-  if(r.status===428&&d.requiresAdminReauth&&retry){
-    const ok=await ensureAdminReauth();
-    if(ok)return callAdmin(action,extra,false);
-  }
-  if(!r.ok){const err=new Error(d.error||'Помилка');if(d.requestId)err.message+=' (ID: '+d.requestId+')';throw err;}
-  return d;
-}
+async function callAdmin(action,extra={},retry=true){const {r,d}=await rawAdmin(action,extra);
+  if(r.status===428&&d.requiresAdminReauth&&retry){if(await ensureAdminReauth())return callAdmin(action,extra,false);const e=new Error('Підтвердження скасовано');e.status=428;throw e}
+  if(!r.ok){const e=new Error(d.error||'Помилка');if(d.requestId)e.message+=' (ID: '+d.requestId+')';e.status=r.status;throw e}return d}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(ts){return ts?new Date(ts).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}
-function openModal(html){document.getElementById('modalBox').innerHTML=html;document.getElementById('modal').style.display='flex'}
-function closeModal(){document.getElementById('modal').style.display='none'}
-document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+/* ---- step-up: account password + email code (no separate admin password) ---- */
+let reauthP=null;
+function ensureAdminReauth(){if(reauthP)return reauthP;reauthP=new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;res(v)};
+  const one=()=>{openModal(`<h2>🔐 Підтверди особу</h2><div class="hint">Для небезпечних дій потрібен пароль від твого акаунта TS_Daily і код із пошти. Це діє 15 хвилин.</div><div class="field"><label>ПАРОЛЬ АКАУНТА</label><input id="ra-pw" type="password" autocomplete="current-password" placeholder="Твій пароль"></div><div class="err-l" id="ra-e"></div><div class="actions"><button class="btn gray" id="ra-c">Скасувати</button><button class="btn pri" id="ra-go">Надіслати код на email</button></div>`,()=>fin(false));
+    const go=async()=>{const pw=$('ra-pw').value;if(!pw){$('ra-e').textContent='Введи пароль';return}$('ra-go').disabled=true;const {r,d}=await rawAdmin('reauth-admin',{password:pw});$('ra-go').disabled=false;
+      if(!r.ok){$('ra-e').textContent=d.error||'Не вдалося перевірити пароль';return}
+      if(d.requires2FA)two(d.emailMasked);else{stepUntil=Date.now()+15*60000;fin(true);modalClose=null;closeModal();paintStep()}};
+    $('ra-go').onclick=go;$('ra-pw').onkeydown=e=>{if(e.key==='Enter')go()};$('ra-c').onclick=()=>closeModal()};
+  const two=(mask)=>{openModal(`<h2>📧 Код із пошти</h2><div class="hint">Ми надіслали 6 цифр на ${esc(mask||'твій email')}. Код діє 10 хвилин.</div><div class="otp" id="ra-otp">${'<input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Цифра">'.repeat(6)}</div><div class="err-l" id="ra-e"></div><div class="actions"><button class="btn gray" id="ra-rs">Надіслати ще раз</button><button class="btn gray" id="ra-c">Скасувати</button></div>`,()=>fin(false));
+    const c=[...document.querySelectorAll('#ra-otp input')];c[0].focus();
+    const check=async()=>{const code=c.map(x=>x.value).join('');if(code.length<6)return;const {r,d}=await rawAdmin('verify-admin-2fa',{code});if(r.ok){stepUntil=Date.now()+15*60000;fin(true);modalClose=null;closeModal();paintStep();toast('✅ Особу підтверджено на 15 хвилин')}else{$('ra-e').textContent=d.error||'Невірний код';c.forEach(x=>x.value='');c[0].focus()}};
+    c.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,'').slice(-1);if(x.value&&c[i+1])c[i+1].focus();check()};x.onkeydown=e=>{if(e.key==='Backspace'&&!x.value&&c[i-1])c[i-1].focus()};x.onpaste=e=>{const d=((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\D/g,'').slice(0,6);if(!d)return;e.preventDefault();c.forEach((y,j)=>y.value=d[j]||'');check()}});
+    $('ra-rs').onclick=async()=>{const {r,d}=await rawAdmin('resend-admin-2fa');$('ra-e').textContent=r.ok?'Код надіслано ще раз':(d.error||'Помилка');$('ra-e').style.color=r.ok?'var(--ok)':'var(--bad)'};$('ra-c').onclick=()=>closeModal()};
+  one()}).finally(()=>{reauthP=null});return reauthP}
+function paintStep(){const e=$('stepchip');if(!e)return;const left=Math.max(0,Math.round((stepUntil-Date.now())/60000));e.className='chip'+(left?'':' off');e.innerHTML=left?`<i></i>Підтверджено ще ${left} хв`:'<i></i>Без підтвердження';}
+setInterval(paintStep,30000);
+/* ---- denied hero ---- */
+const DENY=['Ти ще не дорос, щоб сюди заходити.','Ця кімната лише для адмінів. Стукати марно.','Охорона TS_Daily каже: ні.','Спробуй підрости на пару рівнів і повернись.'];
+function heroSvg(){return `<svg viewBox="0 0 220 250" role="img" aria-label="Охоронець TS_Daily"><ellipse cx="110" cy="236" rx="64" ry="9" fill="#000" opacity=".28"/><line x1="110" y1="30" x2="110" y2="14" stroke="var(--line2)" stroke-width="4" stroke-linecap="round"/><circle class="ant" cx="110" cy="10" r="7" fill="var(--bad)"/><rect x="62" y="126" width="96" height="94" rx="30" fill="var(--bg3)" stroke="var(--line2)" stroke-width="2"/><rect x="48" y="30" width="124" height="98" rx="36" fill="var(--bg2)" stroke="var(--acc)" stroke-width="2.5"/><rect x="64" y="52" width="92" height="46" rx="20" fill="#0b0d12"/><ellipse class="eye" cx="89" cy="76" rx="9" ry="10" fill="var(--acc2)"/><ellipse class="eye" cx="131" cy="76" rx="9" ry="10" fill="var(--acc2)"/><path d="M76 58 L102 62" stroke="var(--acc2)" stroke-width="3.5" stroke-linecap="round"/><path d="M118 62 L144 55" stroke="var(--acc2)" stroke-width="3.5" stroke-linecap="round"/><path d="M96 112 H124" stroke="var(--mute)" stroke-width="4" stroke-linecap="round"/><rect x="48" y="150" width="124" height="24" rx="12" fill="var(--bg4)" stroke="var(--line2)" stroke-width="2" transform="rotate(-5 110 162)"/><rect x="52" y="168" width="116" height="24" rx="12" fill="var(--bg3)" stroke="var(--line2)" stroke-width="2" transform="rotate(4 110 180)"/><text x="110" y="214" text-anchor="middle" font-family="Onest,sans-serif" font-weight="700" font-size="14" fill="var(--acc2)">TS</text></svg>`}
+function showDenied(kind){let clicks=0;const txt=kind==='login'?'Тебе тут ніхто не знає. Спочатку увійди в TS_Daily.':DENY[Math.floor(Math.random()*DENY.length)];
+  $('root').innerHTML=`<div class="hero">${heroSvg()}<div class="bubble"><h1>${kind==='login'?'Ой, а ти хто?':'УПС! У тебе немає на таке прав'}</h1><p id="hero-t">${esc(txt)}</p><a class="btn pri" href="/">← Повернутися до TS_Daily</a></div></div>`;
+  document.querySelector('.hero svg').onclick=()=>{clicks++;$('hero-t').textContent=clicks>=5?'Ну добре-добре, ти наполегливий. Але все одно ні. 😏':clicks>=3?'Я все бачу. Іди вчись.':txt}}
+/* ---- shell ---- */
+const NAV=[['overview','Огляд','<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'],['users','Користувачі','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'],['security','Безпека','<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'],['ips','IP-блокування','<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>'],['audit','Журнал','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>'],['storage','Сховище','<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>'],['ai','ІІ','<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>']];
+function shell(){const a=(me||'?');$('root').innerHTML=`<div class="app"><aside class="side"><div class="brand"><div class="logo">TS</div><div>TS_Daily<small>Адмін-панель</small></div></div><div class="nav-s">Розділи</div>${NAV.map(([k,n,p])=>`<button class="nav" data-t="${k}" onclick="setTab('${k}')"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('')}<div class="sp"></div><a class="nav" href="/" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>До застосунку</a><div class="me"><div class="av">${esc(a[0].toUpperCase())}</div><div><div style="color:var(--text);font-weight:600">${esc(a)}</div><div class="small">${isMaster?'Головний адмін':'Адміністратор'}</div></div></div></aside><main><div class="top"><h1 id="ttl"></h1><div class="top-r"><span class="chip off" id="stepchip"></span><button class="refresh" onclick="reload()">Оновити</button></div></div><div id="security-alert-bar" style="display:none;margin-bottom:12px"></div><div id="content"></div></main></div>`;paintStep()}
+function setTab(t){tab=t;document.querySelectorAll('.nav[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('ttl').textContent=NAV.find(n=>n[0]===t)[1];const c=$('content');c.style.animation='none';void c.offsetWidth;c.style.animation='';
+  if(t==='overview')renderOverview();else if(t==='users')renderUsers();else if(t==='security'){renderSecurityPanel();loadSecurityCheck()}else if(t==='ips'){renderIps([]);loadIps()}else if(t==='storage')renderStorage();else if(t==='ai')renderAiAdmin();else{c.innerHTML='<div class="panel state">Завантаження журналу…</div>';loadAudit()}loadSecurityAlerts()}
+async function reload(){try{const d=await callAdmin('list-users');users=d.users||[];me=d.currentAdmin||me;isMaster=!!d.currentIsMaster;if(tab==='users'||tab==='overview')setTab(tab);else toast('✅ Оновлено')}catch(e){toast('❌ '+e.message)}}
+async function load(){$('root').innerHTML='<div style="max-width:520px;margin:18vh auto;padding:0 16px;display:grid;gap:12px"><div class="sk" style="height:28px;width:55%"></div><div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div></div>';
+  try{const sr=await fetch('/.netlify/functions/session-status',{cache:'no-store',credentials:'same-origin',headers:authHeaders()});if(!sr.ok){showDenied('login');return}const sd=await sr.json().catch(()=>({}));
+    const {r,d}=await rawAdmin('list-users');if(r.status===401){showDenied('login');return}if(r.status===403){showDenied('noadmin');return}if(!r.ok)throw new Error(d.error||'Помилка завантаження');
+    users=d.users||[];me=d.currentAdmin||sd.username||'';isMaster=!!d.currentIsMaster;shell();setTab(tab)}
+  catch(e){$('root').innerHTML=`<div class="state err" style="padding-top:30vh">❌ ${esc(e.message)}<div style="margin-top:12px"><button class="btn pri" onclick="load()">Спробувати ще</button></div></div>`}}
+/* ---- overview ---- */
+function renderOverview(){const act=users.filter(u=>!u.banned).length,ban=users.filter(u=>u.banned),adm=users.filter(u=>u.role==='admin'||u.isMaster).length,ses=users.reduce((n,u)=>n+(u.sessionsCount||0),0),noMail=users.filter(u=>!u.emailVerified).length;
+  const rec=[...users].sort((a,b)=>(b.lastActive||0)-(a.lastActive||0)).slice(0,6);
+  $('content').innerHTML=`<div class="stats"><div class="stat"><b>${users.length}</b><span>Користувачів</span></div><div class="stat"><b>${act}</b><span>Активних</span></div><div class="stat"><b>${ban.length}</b><span>Заблокованих</span></div><div class="stat"><b>${ses}</b><span>Активних сесій</span></div><div class="stat"><b>${adm}</b><span>Адміністраторів</span></div><div class="stat"><b>${noMail}</b><span>Без підтвердженого email</span></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px"><div class="card"><h3>Остання активність</h3>${rec.map(u=>`<div class="row" style="cursor:pointer;align-items:center" ${cb(openUser,u.username)}><div style="display:flex;gap:10px;align-items:center"><div class="av">${esc(u.username[0].toUpperCase())}</div><div><b>${esc(u.username)}</b><div class="small">${fmt(u.lastActive)}</div></div></div>${u.banned?'<span class="badge banned">БАН</span>':'<span class="badge ok">OK</span>'}</div>`).join('')||'<div class="state">Поки немає акаунтів</div>'}</div>
+  <div class="card"><h3>Потребує уваги</h3>${ban.length?ban.slice(0,5).map(u=>`<div class="row" style="align-items:center"><div><b>${esc(u.username)}</b><div class="small">Заблоковано</div></div><button class="btn unban" ${cb(unbanUser,u.username)}>Розблокувати</button></div>`).join(''):'<div class="state">🎉 Нічого тривожного</div>'}<div class="toolbar" style="margin:12px 0 0"><button class="btn blue" onclick="setTab('security')">Перевірка безпеки</button><button class="btn blue" onclick="setTab('audit')">Журнал дій</button></div></div></div>`}
+/* ---- users ---- */
+function filtered(){const t=uq.trim().toLowerCase();return users.filter(u=>(!t||u.username.toLowerCase().includes(t)||String(u.email||'').toLowerCase().includes(t)||(u.ips||[]).some(i=>i.includes(t)))&&(ufilter==='all'||(ufilter==='active'&&!u.banned)||(ufilter==='banned'&&u.banned)||(ufilter==='admins'&&(u.role==='admin'||u.isMaster))||(ufilter==='nomail'&&!u.emailVerified)))}
+function renderUsers(){$('content').innerHTML=`<div class="toolbar"><input class="search" id="uq" placeholder="Пошук: логін, email або IP" value="${esc(uq)}" oninput="uq=this.value;paintUsers()"><div class="pills">${[['all','Усі'],['active','Активні'],['banned','Заблоковані'],['admins','Адміни'],['nomail','Без email']].map(([k,n])=>`<button class="pill ${ufilter===k?'on':''}" onclick="ufilter='${k}';renderUsers()">${n}</button>`).join('')}</div></div><div class="panel" style="padding:6px 8px"><div class="wrap" id="ulist"></div></div>`;paintUsers()}
+function paintUsers(){const L=filtered();$('ulist').innerHTML=L.length?`<table class="cards"><thead><tr><th>Користувач</th><th>Email</th><th>Сесії</th><th>Активність</th><th>Статус</th></tr></thead><tbody>${L.map(u=>`<tr class="click" ${cb(openUser,u.username)}><td data-l="Користувач"><b>${esc(u.username)}</b> ${u.isMaster?'<span class="badge admin">ГОЛОВНИЙ</span>':u.role==='admin'?'<span class="badge admin">АДМІН</span>':''}</td><td data-l="Email" class="mono">${esc(u.email||'—')} ${u.email?(u.emailVerified?'✓':'?'):''}</td><td data-l="Сесії" class="mono">${u.sessionsCount||0}</td><td data-l="Активність" class="mono">${fmt(u.lastActive)}</td><td data-l="Статус">${u.banned?'<span class="badge banned">ЗАБЛОКОВАНО</span>':'<span class="badge ok">АКТИВНИЙ</span>'}</td></tr>`).join('')}</tbody></table>`:'<div class="state">Нічого не знайдено</div>'}
+function canManage(u){return u.username!==me&&!u.isMaster&&(isMaster||u.role!=='admin')}
+async function openUser(username){openedUser=username;const u=users.find(x=>x.username===username);if(!u)return;$('drawer').innerHTML='<div class="state">Завантаження…</div>';$('dbg').classList.add('show');$('drawer').classList.add('show');
+  try{const d=await callAdmin('account-details',{username}),p=d.profile||{},ss=d.sessions||[],ac=d.activity||[],m=canManage(u);
+    $('drawer').innerHTML=`<div class="dh"><div class="av">${esc(username[0].toUpperCase())}</div><div><h2>${esc(username)}</h2>${u.isMaster?'<span class="badge admin">ГОЛОВНИЙ АДМІН</span>':u.role==='admin'?'<span class="badge admin">АДМІН</span>':'<span class="badge">USER</span>'} ${u.banned?'<span class="badge banned">ЗАБЛОКОВАНО</span>':'<span class="badge ok">АКТИВНИЙ</span>'}</div><button class="x" onclick="closeDrawer()" aria-label="Закрити">✕</button></div>
+    ${p.banned?`<div class="dangerbox" style="margin-bottom:12px">🚫 ${esc(p.banReason||'Без причини')} · до: ${p.banExpiresAt?fmt(p.banExpiresAt):'назавжди'}</div>`:''}
+    <div class="kv"><div><small>Email</small>${esc(p.email||'—')}<div class="small">${p.emailVerified?'підтверджено':'не підтверджено'}</div></div><div><small>Створено</small>${fmt(p.createdAt)}</div><div><small>Остання активність</small>${fmt(p.lastActive)}</div><div><small>Сесій</small>${ss.length}</div></div>
+    <div class="iplist">${(u.ips||[]).map(x=>`<span class="ip">${esc(x)}</span>`).join('')}</div>
+    ${m?`<div class="dact"><button class="btn blue" ${cb(emailModal,username,p.email||'')}>✉️ Email</button><button class="btn blue" ${cb(roleModal,username,u.role||'user')}>👑 Роль</button>${u.banned?`<button class="btn unban" ${cb(unbanUser,username)}>Розблокувати</button>`:`<button class="btn ban" ${cb(banModal,username)}>Заблокувати</button>`}<button class="btn del" ${cb(deleteModal,username)}>Видалити</button></div>`:'<div class="hint" style="margin-top:12px">Цим акаунтом керувати не можна (власний або захищений).</div>'}
+    <div class="dsec"><h3>📱 Сесії (${ss.length})</h3>${ss.map(x=>`<div class="row"><div><div class="device">${esc(x.device?.type||'💻')} ${esc(x.device?.os||'')} · ${esc(x.device?.browser||'')}</div><div class="small mono">${esc(x.ip)} · ${fmt(x.lastActive)}</div></div>${m?`<button class="btn del" ${cb(killSession,username,x.id)}>Завершити</button>`:''}</div>`).join('')||'<div class="small">Активних сесій немає</div>'}${m&&ss.length>1?`<div class="dact"><button class="btn del" ${cb(killAll,username)}>Завершити всі сесії</button></div>`:''}</div>
+    <div class="dsec"><h3>📋 Історія (${ac.length})</h3>${ac.slice(0,25).map(x=>`<div class="row"><div><b>${esc(activityLabel(x.type))}</b><div class="small">${fmt(x.at)}</div></div></div>`).join('')||'<div class="small">Порожньо</div>'}${m&&ac.length?`<div class="dact"><button class="btn gray" ${cb(wipeHistory,username)}>Очистити історію</button></div>`:''}</div>`}
+  catch(e){$('drawer').innerHTML=`<div class="dh"><h2>Помилка</h2><button class="x" onclick="closeDrawer()">✕</button></div><div class="state err">❌ ${esc(e.message)}</div>`}}
+function closeDrawer(){openedUser=null;$('dbg').classList.remove('show');$('drawer').classList.remove('show')}
+async function refreshAfter(){const u=openedUser;await reload();if(u&&users.find(x=>x.username===u))openUser(u)}
+async function act(fn,okMsg){try{await fn();if(okMsg)toast('✅ '+okMsg);await refreshAfter()}catch(e){if(e.status!==428)toast('❌ '+e.message)}}
+async function unbanUser(u){if(!await askConfirm(`Розблокувати ${u}?`,{title:'Розблокування',danger:false,ok:'Розблокувати'}))return;act(()=>callAdmin('unban-user',{username:u,confirm:`UNBAN ${u}`}),'Розблоковано')}
+const DUR='<option value="hour">1 година</option><option value="day">1 день</option><option value="week">7 днів</option><option value="forever" selected>Назавжди</option>';
+function banModal(u){openModal(`<h2>🚫 Заблокувати: ${esc(u)}</h2><div class="hint">Бан одразу завершить усі сесії акаунта.</div><div class="field"><label>ПРИЧИНА (ПОКАЖЕМО КОРИСТУВАЧУ)</label><textarea id="bn-r" placeholder="Спам, порушення правил…"></textarea></div><div class="field"><label>ТЕРМІН</label><select id="bn-d">${DUR}</select></div><div class="checks"><label class="check"><input type="checkbox" id="bn-ip"> Заблокувати також IP активних сесій</label></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn del" id="bn-go">Заблокувати</button></div>`);
+  $('bn-go').onclick=()=>{const v={reason:$('bn-r').value,duration:$('bn-d').value,blockIp:$('bn-ip').checked,ipDuration:$('bn-d').value};closeModal();act(()=>callAdmin('ban-user',{username:u,confirm:`BAN ${u}`,...v}),'Заблоковано')}}
+function deleteModal(u){openModal(`<h2>🗑️ Видалити: ${esc(u)}</h2><div class="dangerbox">Акаунт і його серверні дані буде видалено назавжди.</div><div class="checks" style="margin-top:12px"><label class="check"><input type="checkbox" id="dl-ip"> Заблокувати IP активних сесій</label></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn del" id="dl-go">Видалити назавжди</button></div>`);
+  $('dl-go').onclick=async()=>{const ip=$('dl-ip').checked;closeModal();if(!await askConfirm(`Остаточно видалити ${u}? Це не можна скасувати.`,{title:'Останнє підтвердження',ok:'Так, видалити'}))return;try{await callAdmin('delete-user',{username:u,confirm:`DELETE ${u}`,blockIp:ip,ipDuration:'forever'});toast('✅ Акаунт видалено');closeDrawer();reload()}catch(e){if(e.status!==428)toast('❌ '+e.message)}}}
+function roleModal(u,cur){openModal(`<h2>👑 Роль: ${esc(u)}</h2><div class="field"><label>РОЛЬ</label><select id="rl-s"><option value="user" ${cur==='user'?'selected':''}>Користувач</option><option value="admin" ${cur==='admin'?'selected':''}>Адміністратор</option></select></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn pri" id="rl-go">Зберегти</button></div>`);
+  $('rl-go').onclick=()=>{const role=$('rl-s').value;closeModal();act(()=>callAdmin('set-role',{username:u,role,confirm:`ROLE ${u}`}),'Роль змінено')}}
+function emailModal(u,cur){openModal(`<h2>✉️ Email: ${esc(u)}</h2><div class="field"><label>НОВИЙ EMAIL</label><input id="em-i" type="email" value="${esc(cur)}" placeholder="user@gmail.com"></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn pri" id="em-go">Зберегти</button></div>`);
+  $('em-go').onclick=()=>{const email=$('em-i').value.trim();if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('❌ Невірний формат email');return}closeModal();act(async()=>{const d=await callAdmin('update-email',{username:u,email,confirm:`EMAIL ${u}`});if(d.confirmationSent)codeModal(u);else toast('✅ Збережено')})}}
+function codeModal(u){openModal(`<h2>Підтвердження email</h2><div class="hint">Користувач отримав код на нову пошту. Якщо він уже передав його тобі, введи зараз, або пропусти.</div><div class="field"><label>КОД</label><input id="cd-i" inputmode="numeric" maxlength="6" placeholder="123456"></div><div class="actions"><button class="btn gray" onclick="closeModal()">Пропустити</button><button class="btn pri" id="cd-go">Підтвердити</button></div>`);
+  $('cd-go').onclick=()=>{const code=$('cd-i').value.trim();closeModal();if(code)act(()=>callAdmin('confirm-admin-email',{username:u,code,confirm:`EMAIL-CONFIRM ${u}`}),'Email підтверджено')}}
+async function killSession(u,id){if(!await askConfirm(`Завершити цю сесію користувача ${u}?`))return;act(()=>callAdmin('revoke-session',{username:u,sessionId:id,confirm:`REVOKE ${u} ${id}`}),'Сесію завершено')}
+async function killAll(u){if(!await askConfirm(`Завершити всі сесії користувача ${u}?`))return;act(()=>callAdmin('revoke-all-sessions',{username:u,confirm:`REVOKE ${u}`}),'Усі сесії завершено')}
+async function wipeHistory(u){if(!await askConfirm(`Очистити історію дій акаунта ${u}? Це незворотно.`,{ok:'Очистити'}))return;act(()=>callAdmin('clear-account-history',{username:u,confirm:`CLEAR ${u}`}),'Історію очищено')}
 
-async function load(){
-  const root=document.getElementById('root');
-  root.innerHTML='<div class="state">Перевіряємо сесію...</div>';
-  try{
-    const sr=await fetch('/.netlify/functions/session-status',{method:'GET',cache:'no-store',credentials:'same-origin',headers:authHeaders()});
-    const sd=await sr.json().catch(()=>({}));
-    if(!sr.ok){
-      root.innerHTML=`<div class="state err">❌ ${esc(sd.error||'Сесія недійсна. Увійди в TS_Daily ще раз.')}<div style="margin-top:12px"><a class="btn blue" href="/" style="text-decoration:none">← Повернутися до TS_Daily</a></div></div>`;
-      return;
-    }
-    root.innerHTML='<div class="state">Завантажуємо адмін-панель...</div>';
-    const d=await callAdmin('list-users');
-    users=Array.isArray(d.users)?d.users:[];currentAdmin=d.currentAdmin||sd.username||'';currentIsMaster=!!d.currentIsMaster;render();
-  }catch(e){
-    const msg=String(e&&e.message||'Невідома помилка');
-    root.innerHTML=`<div class="state err">❌ ${esc(msg)}<div class="small" style="margin-top:8px">Якщо проблема повторюється, відкрий журнал Functions у Netlify та перевір запит admin. Для внутрішньої помилки там буде request ID.</div><div style="margin-top:12px"><a class="btn gray" href="/" style="text-decoration:none">← TS_Daily</a></div></div>`;
-  }
-}
-function render(){
-  const root=document.getElementById('root');
-  const active=users.filter(u=>!u.banned).length,banned=users.filter(u=>u.banned).length,admins=users.filter(u=>u.role==='admin').length,sessions=users.reduce((n,u)=>n+u.sessionsCount,0);
-  root.innerHTML=`<div id="security-alert-bar" style="display:none;margin-bottom:12px"></div><div class="stats"><div class="stat"><b>${users.length}</b><span>Користувачів</span></div><div class="stat"><b>${active}</b><span>Активних</span></div><div class="stat"><b>${banned}</b><span>Заблокованих</span></div><div class="stat"><b>${sessions}</b><span>Активних сесій</span></div></div>
-  <div class="tabs"><button class="tab ${currentTab==='users'?'active':''}" onclick="switchTab('users')">👥 Користувачі</button><button class="tab ${currentTab==='security'?'active':''}" onclick="switchTab('security')">🛡️ Безпека</button><button class="tab ${currentTab==='ips'?'active':''}" onclick="switchTab('ips')">🚫 IP-блокування</button><button class="tab ${currentTab==='audit'?'active':''}" onclick="switchTab('audit')">📋 Журнал</button><button class="tab ${currentTab==='storage'?'active':''}" onclick="switchTab('storage')">📦 Сховище</button><button class="tab ${currentTab==='ai'?'active':''}" onclick="switchTab('ai')">🤖 ІІ</button></div>
-  <div id="content"></div>`;
-  if(currentTab==='users')renderUsers();else if(currentTab==='security'){renderSecurityPanel();loadSecurityCheck();}else if(currentTab==='ips'){renderIps([]);loadIps();}else if(currentTab==='storage')renderStorage();else if(currentTab==='ai')renderAiAdmin();else {document.getElementById('content').innerHTML='<div class="panel state">📋 Завантаження журналу...</div>';loadAudit();}loadSecurityAlerts();
-}
+/* ---- reused panels (security, storage, IP, journal, AI) ---- */
+function activityLabel(type){const m={login:'Вхід', 'login-failed':'Невдалий вхід','login-challenge':'Потрібне підтвердження входу','login-email-verified':'Вхід підтверджено email','new-device-email':'Лист про новий пристрій',logout:'Вихід','session-ended':'Сесію завершено','password-changed':'Пароль змінено','password-reset-request':'Запит відновлення пароля','password-reset-completed':'Пароль відновлено','email-change-request':'Запит зміни email','email-changed':'Email змінено','admin-email-changed':'Email змінено адміністратором','admin-email-removed':'Email видалено адміністратором','account-banned':'Акаунт заблоковано','account-unbanned':'Акаунт розблоковано','security-settings-changed':'Змінено налаштування безпеки','account-created':'Акаунт створено','history-cleared':'Історію очищено'};return m[type]||type}
 async function loadSecurityAlerts(){try{const r=await fetch('/.netlify/functions/security-alerts',{cache:'no-store',credentials:'same-origin',headers:authHeaders()});const d=await r.json();const el=document.getElementById('security-alert-bar');if(!el)return;if(!r.ok){el.style.display='none';return;}if(!d.count){el.style.display='none';return;}el.style.display='block';el.innerHTML=`<div class="dangerbox" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>🚨 Підозрілі події за 24 години: ${d.count}</b><span>${d.critical?'🔴 Критичних: '+d.critical:'🟠 Потрібна увага'}</span></div>`;}catch{}}
-function switchTab(t){currentTab=t;render()}
-function renderSecurityPanel(){
+async function renderSecurityPanel(){
   const c=document.getElementById('content');
-  c.innerHTML=`<div class="panel"><div class="toolbar"><button class="refresh" onclick="loadSecurityCheck()">🛡️ Запустити перевірку</button><button class="btn blue" onclick="loadSystemDiagnostics()">🧪 Самодіагностика системи</button><button class="btn blue" onclick="loadSystemDiagnostics('site')">🧩 Перевірка коду сайту</button><button class="btn blue" onclick="switchTab('ai')">🤖 ІІ</button><span class="muted" style="align-self:center">Security Center перевіряє захист; самодіагностика перевіряє реальний runtime і сховище.</span></div><div id="securityResult"><div class="state">Натисни «Запустити перевірку».</div></div></div>`;
+  c.innerHTML=`<div class="panel"><div class="toolbar"><button class="refresh" onclick="loadSecurityCheck()">🛡️ Запустити перевірку</button><button class="btn blue" onclick="loadSystemDiagnostics()">🧪 Самодіагностика системи</button><button class="btn blue" onclick="loadSystemDiagnostics('site')">🧩 Перевірка коду сайту</button><button class="btn blue" onclick="setTab('ai')">🤖 ІІ</button><span class="muted" style="align-self:center">Security Center перевіряє захист; самодіагностика перевіряє реальний runtime і сховище.</span></div><div id="securityResult"><div class="state">Натисни «Запустити перевірку».</div></div></div>`;
 }
 async function loadSystemDiagnostics(scope='core',target='securityResult',deep=false){
   const c=document.getElementById(target); if(!c)return;
@@ -158,7 +236,7 @@ async function loadSystemDiagnostics(scope='core',target='securityResult',deep=f
 }
 async function loadSecurityCheck(){
   const c=document.getElementById('securityResult');
-  if(!c){render();return loadSecurityCheck()}
+  if(!c){setTab('security');return}
   c.innerHTML=`<div class="panel"><div class="state">🛡️ Виконується перевірка безпеки...</div></div>`;
   const checks=[];
   try{
@@ -188,95 +266,16 @@ async function loadSecurityCheck(){
   c.innerHTML=`<div class="panel"><div class="toolbar"><button class="refresh" onclick="loadSecurityCheck()">🔄 Перевірити ще раз</button><span class="muted" style="align-self:center">Остання перевірка: ${fmt(Date.now())}</span></div>${result}</div>`;
 }
 async function renderStorage(){const c=document.getElementById('content');c.innerHTML='<div class="panel state">📦 Завантаження сховища...</div>';try{const [r,e]=await Promise.all([fetch('/.netlify/functions/storage-admin',{cache:'no-store',credentials:'same-origin',headers:authHeaders()}),fetch('/.netlify/functions/email-guard-stats',{cache:'no-store',credentials:'same-origin',headers:authHeaders()})]);const d=await r.json(),m=await e.json();if(!r.ok){const err=new Error(d.error||'Помилка');if(d.requestId)err.message+=' (ID: '+d.requestId+')';throw err;}c.innerHTML=`<div class="stats"><div class="stat"><b>${(d.total/1048576).toFixed(1)} MB</b><span>Зайнято</span></div><div class="stat"><b>${d.count}</b><span>Файлів</span></div><div class="stat"><b>${d.users}</b><span>Користувачів із файлами</span></div><div class="stat"><b>${m.daily}/${m.dailyLimit}</b><span>Email сьогодні</span></div></div><div class="panel"><h2>📦 Сховище</h2><div class="hint">Файли приватні та доступні лише власнику нотатки.</div><button class="btn gray" onclick="cleanupStorage()">🧹 Очистити осиротілі файли</button></div><div class="panel" style="margin-top:10px"><h2>📧 Email Guard</h2><div class="hint">Сьогодні ${m.daily}/${m.dailyLimit}; година ${m.hourly}/${m.hourlyLimit}; хвилина ${m.minute}/${m.minuteLimit}; залишок дня ${m.remainingDaily}.</div></div>`}catch(e){c.innerHTML=`<div class="panel state err">❌ ${esc(e.message)}</div>`}}
-async function cleanupStorage(){if(!confirm('Очистити лише осиротілі файли, які не мають запису прив’язки?'))return;try{const d=await callAdmin('storage-delete-orphans');alert('✅ Видалено осиротілих файлів: '+d.deleted);renderStorage()}catch(e){alert('❌ '+e.message)}}
-function renderUsers(){
-  const c=document.getElementById('content');
-  if(!users.length){c.innerHTML='<div class="panel state">Ще немає акаунтів.</div>';return}
-  const rows=users.map(u=>`<tr>
-  <td><b>${esc(u.username)}</b><br>${u.isMaster?'<span class="badge admin">ГОЛОВНИЙ АДМІН</span>':u.role==='admin'?'<span class="badge admin">АДМІН</span>':'<span class="badge">USER</span>'}</td>
-  <td class="mono">${esc(u.email||'—')}<br>${u.emailVerified?'✅ підтверджено':'⚪ не підтверджено'}</td>
-  <td class="mono">${u.sessionsCount}<br><button class="btn blue" onclick='showSessions(${JSON.stringify(u.username)})'>Пристрої</button></td>
-  <td><div class="iplist">${(u.ips||[]).map(x=>`<span class="ip">${esc(x)}</span>`).join('')||'<span class="muted">—</span>'}</div></td>
-  <td class="mono">${fmt(u.lastActive)}</td>
-  <td>${u.banned?'<span class="badge banned">ЗАБЛОКОВАНО</span>':'<span class="badge ok">АКТИВНИЙ</span>'}</td>
-  <td style="white-space:nowrap">
-    ${u.username===currentAdmin?'<span class="badge admin" title="Власний акаунт">ЦЕ ВИ</span>':(u.isMaster?'<span class="badge admin" title="Головного адміністратора не можна блокувати або змінювати">ЗАХИЩЕНО</span>':(!currentIsMaster&&u.role==='admin'?'<span class="badge admin" title="Звичайний адміністратор не може керувати іншим адміністратором">ЗАХИЩЕНО</span>':''))}
-    <button class="btn blue" onclick='showAccountDetails(${JSON.stringify(u.username)})'>🔎 Деталі</button>
-    ${u.username!==currentAdmin && !u.isMaster && (currentIsMaster || u.role!=='admin')?`<button class="btn blue" onclick='editEmail(${JSON.stringify(u.username)},${JSON.stringify(u.email||'')})'>✉️ Email</button>
-    <button class="btn blue" onclick="editRole('${esc(u.username)}','${u.role||'user'}')">👑 Роль</button>
-    <button class="btn ${u.banned?'unban':'ban'}" onclick='showBan(${JSON.stringify(u.username)},${u.banned})'>${u.banned?'Розблокувати':'Заблокувати'}</button>
-    <button class="btn del" onclick='showDelete(${JSON.stringify(u.username)})'>Видалити</button>`:''}
-  </td></tr>`).join('');
-  c.innerHTML=`<div class="panel"><div class="toolbar"><button class="refresh" onclick="load()">🔄 Оновити</button><button class="btn blue" onclick="setupAdminPassword()">🔐 Пароль адмінки</button><a class="btn gray" href="/admin-recovery.html" style="text-decoration:none">🆘 Аварійне відновлення</a></div><div class="wrap"><table><thead><tr><th>Користувач</th><th>Email</th><th>Сесії</th><th>IP</th><th>Активність</th><th>Статус</th><th>Дії</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-}
-function showAccountDetails(username){
-  callAdmin('account-details',{username}).then(d=>{
-    const p=d.profile||{}, sessions=d.sessions||[], activity=d.activity||[];
-    const sessionRows=sessions.map(x=>`<div class="row"><div><b>${esc(x.device?.type||'💻')} · ${esc(x.device?.os||'')} · ${esc(x.device?.browser||'')}</b><div class="small mono">IP: ${esc(x.ip)} · створено: ${fmt(x.createdAt)} · активність: ${fmt(x.lastActive)} · до: ${fmt(x.expiresAt)}</div><div class="small">${esc(x.userAgent||'')}</div></div><button class="btn del" onclick='revokeSession(${JSON.stringify(username)},${JSON.stringify(x.id)})'>Завершити</button></div>`).join('');
-    const actRows=activity.map(x=>`<div class="row"><div><b>${esc(activityLabel(x.type))}</b><div class="small">${fmt(x.at)}</div><div class="small mono">${esc(JSON.stringify(x.details||{}))}</div></div></div>`).join('');
-    openModal(`<h2>🔎 Акаунт: ${esc(username)}</h2><div class="hint">Створено: ${fmt(p.createdAt)} · Остання активність: ${fmt(p.lastActive)}</div>
-      <div class="dangerbox" style="margin-bottom:12px">${p.banned?'🚫 Заблоковано: '+esc(p.banReason||'без причини')+' · до: '+(p.banExpiresAt?fmt(p.banExpiresAt):'назавжди'):'🟢 Акаунт активний'}<br>Email: ${esc(p.email||'—')} · ${p.emailVerified?'підтверджено':'не підтверджено'}</div>
-      <h3>📱 Активні сесії (${sessions.length})</h3>${sessionRows||'<div class="state">Активних сесій немає.</div>'}
-      <h3 style="margin-top:16px">📋 Історія дій (${activity.length})</h3>${actRows||'<div class="state">Історія порожня.</div>'}
-      <div class="actions"><button class="btn gray" onclick="closeModal()">Закрити</button><button class="btn del" onclick='clearHistory(${JSON.stringify(username)})'>Очистити історію</button></div>`);
-  }).catch(e=>alert('❌ '+e.message));
-}
-function activityLabel(type){const m={login:'Вхід', 'login-failed':'Невдалий вхід','login-challenge':'Потрібне підтвердження входу','login-email-verified':'Вхід підтверджено email','new-device-email':'Лист про новий пристрій',logout:'Вихід','session-ended':'Сесію завершено','password-changed':'Пароль змінено','password-reset-request':'Запит відновлення пароля','password-reset-completed':'Пароль відновлено','email-change-request':'Запит зміни email','email-changed':'Email змінено','admin-email-changed':'Email змінено адміністратором','admin-email-removed':'Email видалено адміністратором','account-banned':'Акаунт заблоковано','account-unbanned':'Акаунт розблоковано','security-settings-changed':'Змінено налаштування безпеки','account-created':'Акаунт створено','history-cleared':'Історію очищено'};return m[type]||type}
-async function clearHistory(username){
-  const phrase=prompt(`Це незворотне очищення історії акаунта ${username}.
-
-Введи точно: CLEAR ${username}`);
-  if(phrase===null)return;
-  if(phrase!==`CLEAR ${username}`){alert('❌ Неправильне підтвердження. Історію не очищено.');return;}
-  if(!confirm('Останнє підтвердження: остаточно очистити історію?'))return;
-  try{await callAdmin('clear-account-history',{username,confirm:phrase});closeModal();alert('✅ Історію очищено.');}catch(e){alert('❌ '+e.message)}
-}
-
-function showSessions(username){
-  callAdmin('list-sessions',{username}).then(d=>{
-    const rows=(d.sessions||[]).map(s=>`<div class="row"><div><div class="device">${esc(s.device?.type||'💻')} · ${esc(s.device?.os||'')} · ${esc(s.device?.browser||'')}</div><div class="small mono">IP: ${esc(s.ip)} · створено: ${fmt(s.createdAt)} · активність: ${fmt(s.lastActive)}</div><div class="small">${esc(s.userAgent)}</div></div><button class="btn del" onclick="revokeSession('${esc(username)}','${esc(s.id)}')">Завершити</button></div>`).join('');
-    openModal(`<h2>📱 Сесії: ${esc(username)}</h2><div class="hint">Активних сесій: ${(d.sessions||[]).length}</div>${rows||'<div class="state">Активних сесій немає.</div>'}<div class="actions"><button class="btn gray" onclick="closeModal()">Закрити</button><button class="btn del" onclick='revokeAll(${JSON.stringify(username)})'>Завершити всі</button></div>`);
-  }).catch(e=>alert('❌ '+e.message))
-}
-async function revokeSession(username,id){if(!confirm(`Завершити цю сесію користувача ${username}?`))return;try{await callAdmin('revoke-session',{username,sessionId:id,confirm:`REVOKE ${username} ${id}`});showSessions(username);load()}catch(e){alert('❌ '+e.message)}}
-async function revokeAll(username){if(!confirm('Завершити всі сесії цього користувача?'))return;try{await callAdmin('revoke-all-sessions',{username,confirm:`REVOKE ${username}`});closeModal();load()}catch(e){alert('❌ '+e.message)}}
-
-function editEmail(username,current){
- const v=prompt(`Email для ${username}:`,current||'');if(v===null)return;const email=v.trim();
- if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('❌ Невірний формат email');return}
- callAdmin('update-email',{username,email,confirm:`EMAIL ${username}`}).then(d=>{
-   if(d.confirmationSent){
-     const code=prompt('Email змінено. Користувач має передати адміністратору код із листа. Якщо код уже отримано, введи його зараз для підтвердження:', '');
-     if(code)callAdmin('confirm-admin-email',{username,code,confirm:`EMAIL-CONFIRM ${username}`}).then(()=>alert('✅ Код підтверджено.')).catch(e=>alert('❌ '+e.message));
-     else alert('ℹ️ Email змінено, але код поки не підтверджено.');
-   } else alert('✅ Збережено.');
-   load();
- }).catch(e=>alert('❌ '+e.message));
-}
-function editRole(username,current){
-  if(username===currentAdmin){alert('Це ваш поточний акаунт. Роль головного адміністратора визначається через ADMIN_USERNAME.');return}
-  openModal(`<h2>👑 Роль: ${esc(username)}</h2><div class="field"><label>РОЛЬ</label><select id="roleSelect"><option value="user" ${current==='user'?'selected':''}>Користувач</option><option value="admin" ${current==='admin'?'selected':''}>Адміністратор</option></select></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn blue" onclick='saveRole(${JSON.stringify(username)})'>Зберегти</button></div>`);
-}
-async function saveRole(username){try{await callAdmin('set-role',{username,role:document.getElementById('roleSelect').value,confirm:`ROLE ${username}`});closeModal();load()}catch(e){alert('❌ '+e.message)}}
-
-function showBan(username,isBanned){
- if(isBanned){if(!confirm(`Розблокувати ${username}?`))return;callAdmin('unban-user',{username,confirm:`UNBAN ${username}`}).then(()=>load()).catch(e=>alert('❌ '+e.message));return}
- openModal(`<h2>🚫 Заблокувати: ${esc(username)}</h2><div class="field"><label>ПРИЧИНА ДЛЯ КОРИСТУВАЧА</label><textarea id="banReason" placeholder="Наприклад: спам, порушення правил..."></textarea></div><div class="field"><label>ТЕРМІН БАНУ АКАУНТА</label><select id="banDuration"><option value="hour">1 година</option><option value="day">1 день</option><option value="week">7 днів</option><option value="forever" selected>Назавжди</option></select></div><div class="checks"><label class="check"><input id="blockIp" type="checkbox"> Одночасно заблокувати IP-адреси активних сесій</label></div><div class="field"><label>ТЕРМІН IP-БЛОКУ</label><select id="ipDuration"><option value="hour">1 година</option><option value="day">1 день</option><option value="week">7 днів</option><option value="forever" selected>Назавжди</option></select></div><div class="dangerbox">Бан акаунта одразу завершить усі його активні сесії.</div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn del" onclick='doBan(${JSON.stringify(username)})'>Заблокувати</button></div>`);
-}
-async function doBan(username){try{await callAdmin('ban-user',{username,confirm:`BAN ${username}`,reason:document.getElementById('banReason').value,duration:document.getElementById('banDuration').value,blockIp:document.getElementById('blockIp').checked,ipDuration:document.getElementById('ipDuration').value});closeModal();load()}catch(e){alert('❌ '+e.message)}}
-function showDelete(username){openModal(`<h2>🗑️ Видалити: ${esc(username)}</h2><div class="dangerbox">Це видалить акаунт і його серверні дані. Скасувати операцію після виконання не можна. Для критичної дії додатково знадобиться пароль адміністратора та точне підтвердження.</div><div class="checks"><label class="check"><input id="deleteBlockIp" type="checkbox"> Також заблокувати IP активних сесій</label></div><div class="field"><label>ТЕРМІН IP-БЛОКУ</label><select id="deleteIpDuration"><option value="hour">1 година</option><option value="day">1 день</option><option value="week">7 днів</option><option value="forever" selected>Назавжди</option></select></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn del" onclick='doDelete(${JSON.stringify(username)})'>Видалити</button></div>`)}
-async function doDelete(username){if(!confirm(`Остаточно видалити ${username}?`))return;try{await callAdmin('delete-user',{username,confirm:`DELETE ${username}`,blockIp:document.getElementById('deleteBlockIp').checked,ipDuration:document.getElementById('deleteIpDuration').value});closeModal();load()}catch(e){alert('❌ '+e.message)}}
-
+async function cleanupStorage(){if(!(await askConfirm('Очистити лише осиротілі файли, які не мають запису прив’язки?')))return;try{const d=await callAdmin('storage-delete-orphans');alert('✅ Видалено осиротілих файлів: '+d.deleted);renderStorage()}catch(e){alert('❌ '+e.message)}}
 async function loadIps(){try{const d=await callAdmin('ip-list');renderIps(d.bans||[])}catch(e){document.getElementById('content').innerHTML=`<div class="panel state err">❌ ${esc(e.message)}</div>`}}
-function renderIps(bans){
+async function renderIps(bans){
  const c=document.getElementById('content');
- const rows=bans.map(b=>`<tr><td class="mono">${esc(b.ip)}</td><td>${esc(b.reason||'—')}</td><td>${esc(b.username||'—')}</td><td class="mono">${fmt(b.createdAt)}</td><td>${b.expiresAt?fmt(b.expiresAt):'Назавжди'}</td><td><button class="btn unban" onclick='unbanIp(${JSON.stringify(b.ip)})'>Розблокувати</button></td></tr>`).join('');
+ const rows=bans.map(b=>`<tr><td class="mono">${esc(b.ip)}</td><td>${esc(b.reason||'—')}</td><td>${esc(b.username||'—')}</td><td class="mono">${fmt(b.createdAt)}</td><td>${b.expiresAt?fmt(b.expiresAt):'Назавжди'}</td><td><button class="btn unban" ${cb(unbanIp,b.ip)}>Розблокувати</button></td></tr>`).join('');
  c.innerHTML=`<div class="panel"><div class="toolbar"><button class="btn blue" onclick="showIpBan()">➕ Заблокувати IP вручну</button><button class="refresh" onclick="loadIps()">🔄 Оновити</button></div><div class="wrap"><table><thead><tr><th>IP</th><th>Причина</th><th>Користувач</th><th>Створено</th><th>До</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="muted">Заблокованих IP немає.</td></tr>'}</tbody></table></div></div>`;
 }
-function showIpBan(){openModal(`<h2>🚫 Заблокувати IP</h2><div class="field"><label>IP-АДРЕСА</label><input id="manualIp" placeholder="185.123.45.67"></div><div class="field"><label>ПРИЧИНА</label><input id="manualReason" placeholder="Спам"></div><div class="field"><label>ТЕРМІН</label><select id="manualDuration"><option value="hour">1 година</option><option value="day">1 день</option><option value="week">7 днів</option><option value="forever">Назавжди</option></select></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn del" onclick="doIpBan()">Заблокувати</button></div>`)}
+async function showIpBan(){openModal(`<h2>🚫 Заблокувати IP</h2><div class="field"><label>IP-АДРЕСА</label><input id="manualIp" placeholder="185.123.45.67"></div><div class="field"><label>ПРИЧИНА</label><input id="manualReason" placeholder="Спам"></div><div class="field"><label>ТЕРМІН</label><select id="manualDuration"><option value="hour">1 година</option><option value="day">1 день</option><option value="week">7 днів</option><option value="forever">Назавжди</option></select></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn del" onclick="doIpBan()">Заблокувати</button></div>`)}
 async function doIpBan(){try{await callAdmin('ip-ban',{ip:document.getElementById('manualIp').value.trim(),confirm:'BAN IP',reason:document.getElementById('manualReason').value,duration:document.getElementById('manualDuration').value});closeModal();loadIps()}catch(e){alert('❌ '+e.message)}}
-async function unbanIp(ip){if(!confirm(`Розблокувати IP ${ip}?`))return;try{await callAdmin('ip-unban',{ip,confirm:'UNBAN IP'});loadIps()}catch(e){alert('❌ '+e.message)}}
-
+async function unbanIp(ip){if(!(await askConfirm(`Розблокувати IP ${ip}?`)))return;try{await callAdmin('ip-unban',{ip,confirm:'UNBAN IP'});loadIps()}catch(e){alert('❌ '+e.message)}}
 async function loadAudit(){try{const d=await callAdmin('audit-log');const integrity=d.integrity||{};const integrityHtml=integrity.valid===false?'<div class="dangerbox" style="margin-bottom:12px">⚠️ Виявлено порушення цілісності журналу адміністратора. Перевірте серверні журнали та доступи.</div>':'<div class="hint">🔗 Цілісність журналу: '+(integrity.valid?'підтверджена':'невідома')+' · записів: '+esc(integrity.count??(d.log||[]).length)+'</div>';const rows=(d.log||[]).map(x=>`<div class="row"><div><b>${esc(x.action)}</b><div class="small">${fmt(x.at)} · адмін: ${esc(x.adminUsername)}</div><div class="small mono">${esc(JSON.stringify(x.details||{}))}</div></div></div>`).join('');document.getElementById('content').innerHTML=`<div class="panel">${integrityHtml}${rows||'<div class="state">Журнал порожній.</div>'}</div>`}catch(e){document.getElementById('content').innerHTML=`<div class="panel state err">❌ ${esc(e.message)}</div>`}}
 // ===== AI admin tab =====
 let aiAdminData=null;
@@ -343,8 +342,8 @@ async function aiMakeReport(){
   const el=document.getElementById('aiReport');el.innerHTML='<div class="small">📝 Модель пише звіт…</div>';
   try{const d=await callAdmin('ai-report');el.innerHTML=`<div class="security-item" style="margin-bottom:10px"><div class="top"><b>Звіт (${esc(d.model)})</b><span class="small">інцидентів за добу: ${d.facts.incidents}</span></div><div class="detail" style="white-space:pre-wrap">${esc(d.report)}</div></div>`;}catch(e){el.innerHTML=`<div class="state err">❌ ${esc(e.message)}</div>`}
 }
-async function aiClearIncidents(){if(!confirm('Очистити журнал інцидентів ІІ?'))return;try{await callAdmin('ai-incidents-clear',{confirm:'AI INCIDENTS'});aiLoadIncidents();}catch(e){alert('❌ '+e.message)}}
-function aiCollectConfig(){
+async function aiClearIncidents(){if(!(await askConfirm('Очистити журнал інцидентів ІІ?')))return;try{await callAdmin('ai-incidents-clear',{confirm:'AI INCIDENTS'});aiLoadIncidents();}catch(e){alert('❌ '+e.message)}}
+async function aiCollectConfig(){
   const cfg={};
   AI_BOOL_FIELDS.forEach(([k])=>cfg[k]=document.getElementById('aic-'+k).checked);
   AI_NUM_FIELDS.forEach(([k])=>cfg[k]=Number(document.getElementById('aic-'+k).value));
@@ -359,13 +358,13 @@ function aiCollectConfig(){
 async function aiSaveConfig(){
   try{await callAdmin('ai-set-config',{config:aiCollectConfig(),confirm:'AI CONFIG'});alert('✅ Налаштування ІІ збережено (діють одразу).');renderAiAdmin();}catch(e){alert('❌ '+e.message)}
 }
-function aiFillDefaults(){
+async function aiFillDefaults(){
   if(!aiAdminData)return;const dflt=aiAdminData.defaults;
   AI_BOOL_FIELDS.forEach(([k])=>document.getElementById('aic-'+k).checked=!!dflt[k]);
   AI_NUM_FIELDS.forEach(([k])=>document.getElementById('aic-'+k).value=dflt[k]);
   document.getElementById('aic-model').value=dflt.model;document.getElementById('aic-fallbackModels').value=(dflt.fallbackModels||[]).join(', ');['reportModel','guardModel','guardMode','guardThreshold','guardAutoBlockStrikes'].forEach(k=>document.getElementById('aic-'+k).value=dflt[k]);document.getElementById('aic-reasoningEffort').value=dflt.reasoningEffort;document.getElementById('aic-disabledMessage').value=dflt.disabledMessage;
 }
-function aiEditUser(i){
+async function aiEditUser(i){
   const u=aiAdminData.users[i],a=u.access||{},e=u.effective;
   const tri=(id,v)=>`<select id="${id}"><option value="" ${v==null?'selected':''}>За замовчуванням</option><option value="true" ${v===true?'selected':''}>Дозволити</option><option value="false" ${v===false?'selected':''}>Заборонити</option></select>`;
   openModal(`<h2>🤖 Доступ до ІІ: ${esc(u.username)}</h2><div class="hint">Порожнє поле = значення за замовчуванням (глобальні: день ${aiAdminData.config.userDailyLimit}, вікно ${aiAdminData.config.userWindowLimit}/${aiAdminData.config.userWindowMinutes} хв, відповідь ${aiAdminData.config.maxTokens} ток.). Сьогодні використано: ${u.usage.count}.</div>
@@ -386,14 +385,13 @@ async function aiSaveUser(i,reset){
   try{await callAdmin('ai-set-user',{username:u.username,access,confirm:`AI ${u.username}`});closeModal();renderAiAdmin();}catch(e){alert('❌ '+e.message)}
 }
 async function aiResetUsage(i){
-  const u=aiAdminData.users[i];if(!confirm(`Скинути сьогоднішній лічильник ІІ для ${u.username}?`))return;
+  const u=aiAdminData.users[i];if(!(await askConfirm(`Скинути сьогоднішній лічильник ІІ для ${u.username}?`)))return;
   try{await callAdmin('ai-reset-usage',{username:u.username,confirm:`AI ${u.username}`});renderAiAdmin();}catch(e){alert('❌ '+e.message)}
 }
 async function aiRefillQuotes(){
-  if(!confirm('Поповнити пул цитат зараз? Це 3 запити до Groq і кілька сторінок Вікіцитат.'))return;
+  if(!(await askConfirm('Поповнити пул цитат зараз? Це 3 запити до Groq і кілька сторінок Вікіцитат.')))return;
   try{const d=await callAdmin('ai-refill-quotes',{confirm:'AI QUOTES'});const r=d.result||{};alert(r.skipped?('ℹ️ Пропущено: '+r.skipped):(`✅ Додано цитат: ${r.added}. У пулі: ${r.pool}.\n`+(r.log||[]).join('\n')));renderAiAdmin();}catch(e){alert('❌ '+e.message)}
 }
-
 load();
 </script>
 </body>

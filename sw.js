@@ -1,4 +1,4 @@
-const CACHE = 'ts-daily-v5.4.2-ai';
+const CACHE = 'ts-daily-v5.9.0-refresh16';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
