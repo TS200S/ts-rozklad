@@ -113,20 +113,6 @@ async function sendAdmin2FACodeEmail(to, code, purpose = 'critical') {
 }
 
 
-async function sendAdminEmergencyRecoveryEmail(to, code) {
-  const t = getTransporter();
-  const html = `
-    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px">
-      <div style="font-size:11px;font-weight:900;letter-spacing:2px;color:#64748b;margin-bottom:8px">TS_Daily · АДМІНІСТРАЦІЯ</div>
-      <h2 style="color:#2563eb;margin:0 0 12px">Аварійне відновлення паролю адмінки</h2>
-      <p style="color:#334155">Було запрошено аварійне відновлення окремого паролю адміністратора TS_Daily.</p>
-      <p style="color:#334155">Якщо це ви, введіть код нижче на сторінці відновлення:</p>
-      <div style="font-size:32px;font-weight:900;letter-spacing:6px;background:#f0f4ff;padding:16px;border-radius:12px;text-align:center;color:#1e293b">${code}</div>
-      <p style="color:#666;font-size:13px;margin-top:16px">Код дійсний 10 хвилин і одноразовий. Якщо ви не запитували відновлення — проігноруйте цей лист та перевірте безпеку акаунта.</p>
-    </div>`;
-  await checkAndRecord(to, 'recovery');
-  await t.sendMail({ from: `"TS_Daily" <${process.env.GMAIL_USER}>`, to, subject: 'Аварійне відновлення паролю адмінки — TS_Daily', html });
-}
 
 async function sendRegistrationSuccessEmail(to, info = {}) {
   const t = getTransporter();
@@ -135,4 +121,4 @@ async function sendRegistrationSuccessEmail(to, info = {}) {
   await enqueueEmail({to,subject:'Реєстрацію успішно завершено — TS_Daily',html,priority:'normal',dedupeKey:`registration:${to}:${info.at||Date.now()}`});
 }
 
-module.exports = { sendCodeEmail, sendLoginCodeEmail, sendNewDeviceAlertEmail, sendAdminRecoveryEmail, sendAdmin2FACodeEmail, sendAdminEmergencyRecoveryEmail, sendRegistrationSuccessEmail, sendRawMail };
+module.exports = { sendCodeEmail, sendLoginCodeEmail, sendNewDeviceAlertEmail, sendAdminRecoveryEmail, sendAdmin2FACodeEmail, sendRegistrationSuccessEmail, sendRawMail };
