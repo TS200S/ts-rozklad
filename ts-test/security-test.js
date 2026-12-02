@@ -64,6 +64,16 @@ for (const f of ['auth.js', 'register.js', 'reset.js']) ok(`ratelimit:${f}`, /ra
 const save = read('netlify/functions/save-schedule.js');
 for (const fn of ['safeCfg', 'safeBento', 'safeStudy']) ok(`save-schedule:${fn}`, save.includes(`function ${fn}`));
 
+// 6b. Data-loss protection (v1.7): sync test + guards present
+const sync = cp.spawnSync(process.execPath, [path.join(__dirname, 'sync-test.js')], { encoding: 'utf8' });
+ok('sync-test:passes', sync.status === 0, sync.status === 0 ? '' : (sync.stdout + sync.stderr).split('\n').filter(l => /FAIL/.test(l)).join(' | '));
+ok('server:restore-schedule', exists('netlify/functions/restore-schedule.js'));
+ok('server:schedule-shape-preserved', /for\(let d=0;d<7;d\+\+\)/.test(save));
+const html = read('index.html');
+ok('client:empty-server-guard', html.includes('Data-loss guard'));
+ok('client:snapshots', html.includes('snapshotLocal'));
+ok('client:first-pull-before-push', html.includes('firstPulled'));
+
 // 7. Info
 const sched = (toml.match(/schedule\s*=/g) || []).length;
 console.log(`INFO scheduled functions: ${sched}`);
