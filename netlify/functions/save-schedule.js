@@ -62,10 +62,19 @@ function safeSlot(x){
   r.duration=Math.min(1440,Math.max(15,Number(r.duration)||45));
   return r;
 }
+// The app stores the schedule as an object keyed by weekday index: {0:[slots],1:[...],...,6:[...]}.
+// (Older data may be a 7-item array.) Never return a different shape: it would wipe the user's schedule.
 function safeSchedule(sch){
-  if(!Array.isArray(sch))return [];
-  return sch.slice(0,8).map(day=>Array.isArray(day)?day.slice(0,40).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(safeSlot):[]);
+  if(!sch||typeof sch!=='object')return null;
+  const out={};
+  for(let d=0;d<7;d++){
+    const day=sch[d];
+    out[d]=Array.isArray(day)?day.slice(0,40).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(safeSlot):[];
+  }
+  return out;
 }
+function lessonCount(sch){return sch&&typeof sch==='object'?Object.values(sch).reduce((n,d)=>n+(Array.isArray(d)?d.length:0),0):0;}
+function isHealthy(r){return !!r&&(lessonCount(r.schedule)>0||(r.subjects||[]).length>0||(r.notes||[]).length>0);}
 function safeStudy(st){
   if(!st||typeof st!=='object')return undefined;
   const id=(v)=>cleanText(v,80);
@@ -118,7 +127,8 @@ exports.handler = async (event) => {
     const sess=await validateSession(s,extractToken(event),event); if(!sess)return{statusCode:401,body:JSON.stringify({error:'Сесія недійсна, увійди ще раз'})}; if(sess.banned)return{statusCode:403,body:JSON.stringify({error:'Акаунт заблоковано'})};
     if(String(event.body||'').length>900000)return{statusCode:413,body:JSON.stringify({error:'Дані розкладу завеликі'})};
     const body=JSON.parse(event.body||'{}'); const {schedule,subjects,cfg,notes,oneOffLessons,satRotation,healthJournal,healthGoals,study}=body;
-    if(!schedule||!Array.isArray(subjects))return{statusCode:400,body:JSON.stringify({error:'Немає даних розкладу'})};
+    const safeSch=safeSchedule(schedule);
+    if(!safeSch||!Array.isArray(subjects))return{statusCode:400,body:JSON.stringify({error:'Немає даних розкладу'})};
     const baseUpdatedAt=Number(body.baseUpdatedAt||0);
     const current=await s.get(`schedule-data:${sess.userId}`,{type:'json',consistency:'strong'}).catch(()=>null);
     if(current && baseUpdatedAt && Number(current.updatedAt||0)>baseUpdatedAt) return{statusCode:409,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify({error:'Розклад було змінено на іншому пристрої. Онови дані та спробуй ще раз.',conflict:true,updatedAt:Number(current.updatedAt||0)})};
@@ -126,12 +136,21 @@ exports.handler = async (event) => {
     const newNotes=cleanNotes(notes);
     const safeSubjects=subjects.slice(0,500).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({id:cleanText(x.id,120),name:cleanText(x.name,300),teacher:cleanText(x.teacher,300),room:cleanText(x.room,100),link:safeUrl(x.link),gclass:safeUrl(x.gclass),color:/^#[0-9a-fA-F]{3,8}$/.test(String(x.color||''))?String(x.color):''}));
     const safeOneOff=(Array.isArray(oneOffLessons)?oneOffLessons:[]).slice(0,500).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({...safeSlot(x),date:/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))?String(x.date):'',time:/^\d{2}:\d{2}$/.test(String(x.time||''))?String(x.time):'',duration:Math.min(1440,Math.max(15,Number(x.duration)||45))}));
+    // Data-loss protection: before a save that would empty the user's data, keep the previous version as a server backup.
+    // Otherwise refresh the backup at most every 30 minutes while the data is healthy.
+    const wasHealthy=isHealthy(current);
+    const destructive=!!(wasHealthy&&((lessonCount(current.schedule)>0&&lessonCount(safeSch)===0)||((current.subjects||[]).length>0&&safeSubjects.length===0)||((current.notes||[]).length>=4&&newNotes.length<(current.notes||[]).length/2)));
+    const doBackup=!destructive&&isHealthy({schedule:safeSch,subjects:safeSubjects,notes:newNotes})&&(Date.now()-Number((current&&current.lastBackupAt)||0)>30*60*1000);
     const saved=await atomicUpdateJSON(`schedule-data:${sess.userId}`, current || {schedule:[],subjects:[],notes:[],oneOffLessons:[]}, existing=>{
       const nowCurrent=existing||{};
       if(baseUpdatedAt && Number(nowCurrent.updatedAt||0)>baseUpdatedAt){const err=new Error('SCHEDULE_CONFLICT');err.code='SCHEDULE_CONFLICT';throw err;}
-      return {schedule:safeSchedule(schedule),subjects:safeSubjects,notes:newNotes,oneOffLessons:safeOneOff,satRotation:safeSatRotation(satRotation),healthJournal:safeHealthJournal(healthJournal),healthGoals:safeHealthGoals(healthGoals),study:safeStudy(study),...safeCfg(cfg),updatedAt:Date.now()};
+      return {schedule:safeSch,subjects:safeSubjects,lastBackupAt:doBackup?Date.now():Number(nowCurrent.lastBackupAt||0),notes:newNotes,oneOffLessons:safeOneOff,satRotation:safeSatRotation(satRotation),healthJournal:safeHealthJournal(healthJournal),healthGoals:safeHealthGoals(healthGoals),study:safeStudy(study),...safeCfg(cfg),updatedAt:Date.now()};
     });
 
+    try{
+      if(destructive)await s.setJSON(`schedule-backup:${sess.userId}`,{...current,backedUpAt:Date.now(),backupReason:'before-destructive-save'});
+      else if(doBackup)await s.setJSON(`schedule-backup:${sess.userId}`,{...saved.value,backedUpAt:Date.now(),backupReason:'periodic'});
+    }catch(e){console.error('schedule backup failed',e&&e.name);}
     // Whole-note deletions are reconciled by the admin orphan cleanup. We do not
     // mutate file metadata here because a concurrent upload may be in flight.
 
@@ -141,3 +160,6 @@ exports.handler = async (event) => {
     const requestId=String(event.headers?.['x-nf-request-id']||event.headers?.['X-Nf-Request-Id']||'').slice(0,80); console.error('save-schedule failed',{requestId,code:err?.code||'UNKNOWN',name:err?.name||'Error'}); return{statusCode:500,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify({error:'Не вдалося зберегти розклад',requestId:requestId||undefined})};
   }
 };
+
+// Exposed for ts-test/sanitizer-test.js
+exports._test={safeSchedule,safeSlot,safeStudy,safeSemester,scalarOnly,lessonCount,isHealthy};

@@ -252,6 +252,7 @@ exports.handler = async (event) => {
         const currentOrigin = String(process.env.URL || process.env.DEPLOY_PRIME_URL || '').replace(/\/$/, '');
         const subs = currentOrigin ? allSubs.filter(sub => sub && sub.siteOrigin === currentOrigin) : allSubs.filter(Boolean);
         users.push({
+          userId: u.userId,
           username: u.username, nickname: u.nickname || u.username, email: u.email || null, emailVerified: u.emailVerified === true,
           role: isMasterUsername(u.username, admin.master) ? 'master' : (u.role || 'user'), isMaster: isMasterUsername(u.username, admin.master), createdAt: u.createdAt || null, lastActive: u.lastActive || null,
           banned: !!u.banned, banReason: u.banReason || null, banExpiresAt: u.banExpiresAt || 0, sessionsCount: sessions.length,
