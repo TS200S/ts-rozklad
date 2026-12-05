@@ -8,6 +8,7 @@
     "nodemailer": "9.0.6"
   },
   "scripts": {
-    "security:test": "node ts-test/security-test.js"
+    "security:test": "node ts-test/security-test.js",
+    "sync:test": "node ts-test/sync-core-test.js && node ts-test/sync-test.js"
   }
 }

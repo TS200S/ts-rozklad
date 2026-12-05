@@ -1,9 +1,22 @@
-const CACHE = 'ts-daily-v5.9.1-refresh17';
+const CACHE = 'ts-daily-v6.0.2-refresh22';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/admin.html',
-  '/admin-recovery.html',
+  '/css/app.css',
+  '/css/anim.css',
+  '/css/redesign.css',
+  '/js/app.js',
+  '/js/sync-core.js',
+  '/js/sync-client.js',
+  '/js/holidays.js',
+  '/js/ui.js',
+  '/js/bento.js',
+  '/js/palette.js',
+  '/js/intro.js',
+  '/js/icons.js',
+  '/js/study.js',
+  '/js/data.js',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png'
