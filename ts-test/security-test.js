@@ -44,7 +44,9 @@ ok('cookie:httponly', /HttpOnly/i.test(session));
 ok('cookie:samesite', /SameSite/i.test(session));
 
 // 4. Client code: no eval, no unsafe inline handler interpolation in the admin panel
-for (const rel of ['index.html', 'admin.html']) {
+const jsDir = path.join(root, 'js');
+const clientJsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).map(f => `js/${f}`);
+for (const rel of ['index.html', 'admin.html', ...clientJsFiles]) {
   const t = read(rel);
   ok(`${rel}:no-eval`, !/\beval\(|new Function\(/.test(t));
 }
@@ -67,12 +69,102 @@ for (const fn of ['safeCfg', 'safeBento', 'safeStudy']) ok(`save-schedule:${fn}`
 // 6b. Data-loss protection (v1.7): sync test + guards present
 const sync = cp.spawnSync(process.execPath, [path.join(__dirname, 'sync-test.js')], { encoding: 'utf8' });
 ok('sync-test:passes', sync.status === 0, sync.status === 0 ? '' : (sync.stdout + sync.stderr).split('\n').filter(l => /FAIL/.test(l)).join(' | '));
+const syncCore = cp.spawnSync(process.execPath, [path.join(__dirname, 'sync-core-test.js')], { encoding: 'utf8' });
+ok('sync-core-test:passes', syncCore.status === 0, syncCore.status === 0 ? '' : (syncCore.stdout + syncCore.stderr).split('\n').filter(l => /FAIL/.test(l)).join(' | '));
 ok('server:restore-schedule', exists('netlify/functions/restore-schedule.js'));
 ok('server:schedule-shape-preserved', /for\(let d=0;d<7;d\+\+\)/.test(save));
+// The app is split into css/ and js/: look in index.html and every js/*.js, not only the HTML.
 const html = read('index.html');
-ok('client:empty-server-guard', html.includes('Data-loss guard'));
-ok('client:snapshots', html.includes('snapshotLocal'));
-ok('client:first-pull-before-push', html.includes('firstPulled'));
+const clientCode = [html, ...clientJsFiles.map(read)].join('\n');
+ok('client:empty-server-guard', clientCode.includes("'server-empty'"));
+ok('client:snapshots', clientCode.includes('snapshotLocal'));
+ok('client:first-pull-before-push', clientCode.includes('firstPulled'));
+
+// 6c. Split layout: every local <script src>/<link href> exists and is precached by the service worker
+const sw = read('sw.js');
+const localRefs = [...html.matchAll(/<(?:script|link)[^>]*\b(?:src|href)=["']\/?((?:js|css)\/[^"']+)["']/gi)].map(m => '/' + m[1]);
+// Opened straight from a file manager (file:// or content://) an absolute /js/... path does not resolve: keep them relative.
+ok('index.html:relative-asset-paths', !/(?:src|href)="\/(?:js|css)\//.test(html));
+for (const ref of localRefs) {
+  ok(`asset:${ref}:exists`, exists(ref.slice(1)));
+  ok(`asset:${ref}:in-sw-precache`, sw.includes(`'${ref}'`));
+}
+
+// 6d. V6 security fixes (TODO-V6 п.1)
+{
+  const adm = read('netlify/functions/admin.js');
+  const ls = adm.slice(adm.indexOf("action === 'list-sessions'"), adm.indexOf("action === 'revoke-session'"));
+  ok('v6:list-sessions-checks-canManageTarget', /canManageTarget\(admin, user\)/.test(ls));
+  const ue = adm.slice(adm.indexOf("action === 'update-email'"), adm.indexOf("action === 'confirm-admin-email'"));
+  ok('v6:update-email-not-verified-before-code', !/emailVerified\s*=\s*true/.test(ue) && !/user\.email\s*=\s*rawEmail/.test(ue));
+  ok('v6:update-email-keeps-old-index-until-code', !/s\.delete\(`email:\$\{user\.email\}`\)/.test(ue.slice(ue.indexOf('const code'))));
+  const ce = adm.slice(adm.indexOf("action === 'confirm-admin-email'"), adm.indexOf("action === 'account-details'"));
+  ok('v6:confirm-email-applies-change', /user\.emailVerified = true/.test(ce) && /email:\$\{pending\.email\}/.test(ce));
+  const au = read('netlify/functions/auth.js');
+  ok('v6:login-lock-keyed-by-login-and-ip', /attemptsKey = `login-attempts:\$\{uname\}:\$\{/.test(au));
+  const ai = read('netlify/functions/ai-chat.js');
+  ok('v6:ai-confirm-token-required', /confirmId/.test(ai) && /ai-confirm:\$\{sess\.userId\}/.test(ai));
+  ok('v6:ai-confirm-one-time', ai.indexOf("await s.delete(ckey)") > 0 && ai.indexOf("await s.delete(ckey)") < ai.indexOf("atomicUpdateJSON(`schedule-data"));
+  ok('v6:ai-confirm-ignores-client-args', !/const \{ tool, args \} = body\.confirmedAction/.test(ai));
+  const ss = read('netlify/functions/lib/session.js');
+  ok('v6:session-list-no-blind-overwrite', !/s\.setJSON\(`user-sessions:\$\{userId\}`\s*,\s*(validKeys|next)/.test(ss));
+  // @netlify/blobs не потрібен для isPrivateIp: підставляємо заглушку, щоб тест працював без npm install.
+  const Module = require('module'); const origLoad = Module._load;
+  Module._load = function (req, ...rest) { return req === '@netlify/blobs' ? { getStore() { throw new Error('stub'); } } : origLoad.call(this, req, ...rest); };
+  let core = {};
+  try { core = require(path.join(root, 'netlify/functions/lib/ai-core.js')); } finally { Module._load = origLoad; }
+  if (typeof core.isPrivateIp === "function") {
+    for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.16.0.1', '198.18.0.1', '::1', 'fe80::1', 'feb0::1', 'fd00::1', '::ffff:127.0.0.1']) ok(`ssrf:private:${ip}`, core.isPrivateIp(ip) === true);
+    for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111']) ok(`ssrf:public:${ip}`, core.isPrivateIp(ip) === false);
+  } else note('ssrf:isPrivateIp', 'not exported via _test');
+}
+
+// 6e. V6 security fixes, second pass
+{
+  const ae = read('netlify/functions/account-email.js');
+  ok('v6b:email-claim-atomic', /atomicUpdateJSON\(`email:\$\{pending\.email\}`/.test(ae));
+  ok('v6b:email-old-index-only-if-owned', /oldIdx[\s\S]{0,160}=== me/.test(ae));
+  ok('v6b:email-verify-ip-less-limit', /email-change-verify-user/.test(ae));
+  const rg = read('netlify/functions/register.js');
+  ok('v6b:register-user-onlyIfNew', /user:\$\{pending\.username\}`, userRecord, \{ onlyIfNew: true \}/.test(rg));
+  ok('v6b:register-pending-after-limits', rg.indexOf('pending-reg:${mail}`, {') > rg.indexOf("rateLimit(s, `email-send-ip"));
+  ok('v6b:register-ip-less-limit', /register-verify-any/.test(rg));
+  const rs = read('netlify/functions/reset.js');
+  ok('v6b:reset-pending-after-limits', rs.indexOf('pending-reset:${mail}`, {') > rs.indexOf("rateLimit(s, `email-send-ip"));
+  ok('v6b:reset-checks-email-still-owned', /stillOwned/.test(rs));
+  ok('v6b:reset-ip-less-limit', /password-reset-verify-any/.test(rs));
+  ok('v6b:login-code-ip-less-limit', /login-code-any/.test(read('netlify/functions/verify-login.js')));
+  const ad = read('netlify/functions/admin.js');
+  ok('v6b:ip-ban-not-self', /getClientIp\(event\)\) return json\(400/.test(ad));
+  ok('v6b:ai-set-user-checks-rights', /ai-set-user[\s\S]{0,400}canManageTarget/.test(ad));
+}
+
+// 6f. V6 consistency checks
+{
+  const idx = read('index.html');
+  const ids = [...idx.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  const dup = ids.filter((v, i) => ids.indexOf(v) !== i);
+  ok('v6c:index-no-duplicate-ids', dup.length === 0, dup.join(','));
+}
+
+// 6g. same-origin: Deploy Preview / свій домен
+{
+  const Module = require('module'); const origLoad = Module._load;
+  Module._load = function (req, ...rest) { return req === '@netlify/blobs' ? { getStore() { throw new Error('stub'); } } : origLoad.call(this, req, ...rest); };
+  let sec = {};
+  try { sec = require(path.join(root, 'netlify/functions/lib/security.js')); } finally { Module._load = origLoad; }
+  const saved = { URL: process.env.URL, P: process.env.DEPLOY_PRIME_URL };
+  process.env.URL = 'https://ts-daily.netlify.app'; delete process.env.DEPLOY_PRIME_URL;
+  const req = (origin, host) => ({ headers: { origin, host } });
+  ok('origin:preview-same-host-allowed', sec.isSameOriginRequest(req('https://deploy-preview-1--ts-daily.netlify.app', 'deploy-preview-1--ts-daily.netlify.app')) === true);
+  ok('origin:custom-domain-allowed', sec.isSameOriginRequest(req('https://rozklad.example.com', 'rozklad.example.com')) === true);
+  ok('origin:main-url-allowed', sec.isSameOriginRequest(req('https://ts-daily.netlify.app', 'ts-daily.netlify.app')) === true);
+  ok('origin:foreign-site-blocked', sec.isSameOriginRequest(req('https://evil.example.com', 'ts-daily.netlify.app')) === false);
+  ok('origin:suffix-trick-blocked', sec.isSameOriginRequest(req('https://ts-daily.netlify.app.evil.com', 'ts-daily.netlify.app')) === false);
+  ok('origin:no-origin-allowed', sec.isSameOriginRequest({ headers: { host: 'ts-daily.netlify.app' } }) === true);
+  if (saved.URL === undefined) delete process.env.URL; else process.env.URL = saved.URL;
+  if (saved.P !== undefined) process.env.DEPLOY_PRIME_URL = saved.P;
+}
 
 // 7. Info
 const sched = (toml.match(/schedule\s*=/g) || []).length;

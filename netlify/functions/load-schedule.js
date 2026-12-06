@@ -23,7 +23,7 @@ exports.handler = async (event) => {
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-      body: JSON.stringify(data || null)
+      body: JSON.stringify(data ? { ...data, sync: data.sync ? { v: 2, d: data.sync.d || {} } : undefined, serverNow: Date.now() } : null)
     };
   } catch (err) {
     return { statusCode: 500, body: JSON.stringify({ error: 'Внутрішня помилка сервера' }) };

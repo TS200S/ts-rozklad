@@ -355,8 +355,15 @@ exports.handler = async (event) => {
     const data = await s.get(`schedule-data:${sess.userId}`, { type: 'json', consistency: 'strong' }).catch(() => null) || { schedule: [], subjects: [], notes: [] };
 
     // Path 1: the client confirmed a previously-proposed risky action - execute directly, no Groq call.
-    if (body.confirmedAction && RISKY_TOOLS.has(body.confirmedAction.tool)) {
-      const { tool, args } = body.confirmedAction;
+    if (body.confirmedAction) {
+      // Серверне підтвердження: виконуємо тільки те, що сервер сам запропонував цьому користувачу (одноразовий токен, 10 хв).
+      const cid = String(body.confirmedAction.confirmId || '');
+      if (!/^[a-f0-9]{32}$/.test(cid)) return J(400, { error: 'Потрібне підтвердження дії. Повтори запит ще раз.' });
+      const ckey = `ai-confirm:${sess.userId}:${cid}`;
+      const rec = await s.get(ckey, { type: 'json', consistency: 'strong' }).catch(() => null);
+      await s.delete(ckey).catch(() => {}); // одноразовий: видаляємо до виконання
+      if (!rec || Number(rec.expiresAt || 0) <= Date.now() || rec.tool !== body.confirmedAction.tool || !RISKY_TOOLS.has(rec.tool)) return J(410, { error: 'Підтвердження застаріло або вже використане. Попроси ІІ ще раз.' });
+      const tool = rec.tool, args = rec.args || {};
       let replyText = '';
       await atomicUpdateJSON(`schedule-data:${sess.userId}`, data, cur => {
         if (tool === 'health_delete_day') {
@@ -458,7 +465,10 @@ exports.handler = async (event) => {
           try { args = JSON.parse(tc.function?.arguments || '{}'); } catch { args = {}; }
           toolsUsed.push(toolName);
           if (RISKY_TOOLS.has(toolName)) {
-            pending.push({ summary: pendingSummary(toolName, args, data), action: { tool: toolName, args: { noteId: cleanText(args.noteId, 120) || undefined, text: args.text ? cleanText(args.text, 4000) : undefined, deadline: args.deadline ? cleanText(args.deadline, 20) : undefined, date: args.date ? cleanText(args.date, 10) : undefined } } });
+            const safeArgs = { noteId: cleanText(args.noteId, 120) || undefined, text: args.text ? cleanText(args.text, 4000) : undefined, deadline: args.deadline ? cleanText(args.deadline, 20) : undefined, date: args.date ? cleanText(args.date, 10) : undefined };
+            const confirmId = crypto.randomBytes(16).toString('hex');
+            await s.setJSON(`ai-confirm:${sess.userId}:${confirmId}`, { tool: toolName, args: safeArgs, expiresAt: Date.now() + 10 * 60 * 1000 });
+            pending.push({ summary: pendingSummary(toolName, args, data), action: { tool: toolName, confirmId } });
             messages.push({ role: 'tool', tool_call_id: tc.id, content: 'queued: waiting for user confirmation' });
             continue;
           }

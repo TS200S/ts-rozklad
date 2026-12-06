@@ -16,15 +16,16 @@ function inlineScripts(html) {
   return out;
 }
 
-function analyzeIndexHtml(html) {
+// extraScripts: the texts of the local <script src="/..."> files (the app is split into js/*.js)
+function analyzeIndexHtml(html, extraScripts = []) {
   const checks = [];
-  const scripts = inlineScripts(html);
+  const scripts = inlineScripts(html).concat(extraScripts);
   const code = scripts.join('\n;\n');
 
   // 1. syntax of every inline script
   const syntaxErrors = [];
   scripts.forEach((src, i) => { try { new vm.Script(src, { filename: `inline-script-${i + 1}.js` }); } catch (e) { syntaxErrors.push(`script #${i + 1}: ${String(e.message).slice(0, 120)}`); } });
-  checks.push(check('site-syntax', 'Синтаксис JavaScript сайту', syntaxErrors.length ? 'FAIL' : 'PASS', syntaxErrors.length ? syntaxErrors.join('; ') : `Перевірено ${scripts.length} inline-скриптів — помилок немає.`));
+  checks.push(check('site-syntax', 'Синтаксис JavaScript сайту', syntaxErrors.length ? 'FAIL' : 'PASS', syntaxErrors.length ? syntaxErrors.join('; ') : `Перевірено ${scripts.length} скриптів — помилок немає.`));
 
   // 2. required elements
   const missingIds = IDS_REQUIRED.filter(id => !new RegExp(`id=["']${id}["']`).test(html));
@@ -48,8 +49,9 @@ function analyzeIndexHtml(html) {
   for (const m of code.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g)) defined.add(m[1]);
   for (const m of code.matchAll(/\bwindow\.([A-Za-z_$][\w$]*)\s*=/g)) defined.add(m[1]);
   const used = new Map();
-  const attrRe = /\bon(?:click|change|input|keydown|keyup|submit|focus|blur)=(?:"([^"]*)"|'([^']*)')/g;
-  for (const m of html.matchAll(attrRe)) {
+  const attrRe = /\bon(?:click|change|input|keydown|keyup|submit|focus|blur)=\\?(?:"([^"]*)"|'([^']*)')/g;
+  // handlers live both in index.html and inside HTML template strings in js/*.js
+  for (const m of [html, ...extraScripts].flatMap(s => [...s.matchAll(attrRe)])) {
     const v = m[1] ?? m[2];
     for (const c of v.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) { const n = c[1]; if (!BUILTIN.has(n)) used.set(n, (used.get(n) || 0) + 1); }
   }
@@ -70,7 +72,20 @@ async function runSiteCheck(origin) {
     checks.push(check('site-fetch', 'Завантаження index.html', r.ok ? 'PASS' : 'FAIL', `HTTP ${r.status}, ${Math.round(html.length / 1024)} КБ.`));
     if (!r.ok) return checks;
   } catch (e) { return [check('site-fetch', 'Завантаження index.html', 'FAIL', 'Не вдалося отримати сторінку: ' + (e.name || 'error'))]; }
-  checks.push(...analyzeIndexHtml(html));
+  // The app is split into css/*.css and js/*.js: fetch the local files so they are checked too.
+  const local = (u) => /^(?:https?:)?\/\//i.test(u) ? null : '/' + u.replace(/^\.?\/+/, '');
+  const srcs = [...html.matchAll(/<script[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => local(m[1])).filter(Boolean).slice(0, 40);
+  const hrefs = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)].map(m => local(m[1])).filter(Boolean).slice(0, 20);
+  const texts = []; const missing = [];
+  for (const src of srcs) {
+    try { const r = await fetch(origin + src, { headers: { 'Cache-Control': 'no-cache' } }); if (r.ok) texts.push(await r.text()); else missing.push(`${src} (HTTP ${r.status})`); }
+    catch { missing.push(`${src} (недоступний)`); }
+  }
+  for (const href of hrefs) {
+    try { const r = await fetch(origin + href); if (!r.ok) missing.push(`${href} (HTTP ${r.status})`); } catch { missing.push(`${href} (недоступний)`); }
+  }
+  checks.push(check('site-assets', 'Файли js/ і css/', missing.length ? 'FAIL' : 'PASS', missing.length ? 'Не завантажились: ' + missing.join(', ') : `Завантажено ${srcs.length} скриптів і ${hrefs.length} стилів.`));
+  checks.push(...analyzeIndexHtml(html, texts));
   for (const [path, label] of [['/sw.js', 'Service Worker файл'], ['/manifest.json', 'PWA manifest']]) {
     try { const r = await fetch(origin + path); checks.push(check('site-' + path.slice(1), label, r.ok ? 'PASS' : 'WARN', `HTTP ${r.status}`)); }
     catch { checks.push(check('site-' + path.slice(1), label, 'WARN', 'Недоступний')); }

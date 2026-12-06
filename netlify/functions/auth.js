@@ -43,7 +43,8 @@ exports.handler = async (event) => {
     }
 
     const userKey = `user:${uname}`;
-    const attemptsKey = `login-attempts:${uname}`;
+    // Ключ «логін + IP»: чужий логін не можна заблокувати для власника з іншого IP.
+    const attemptsKey = `login-attempts:${uname}:${crypto.createHash('sha256').update(String(ip)).digest('hex').slice(0, 16)}`;
     const genericError = () => JSON.stringify({ error: 'Невірний логін або пароль' });
 
     const attempts = (await s.get(attemptsKey, { type: 'json' }).catch(() => null)) || { count: 0, lockedUntil: 0 };

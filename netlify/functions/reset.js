@@ -46,10 +46,6 @@ exports.handler = async (event) => {
 
       const code = genCode();
       await recordActivity(s, user.userId, 'password-reset-request', { ip, email: mail });
-      await s.setJSON(`pending-reset:${mail}`, {
-        userId: user.userId, username: user.username, codeHash: hashCode(code).toString('hex'),
-        expiresAt: Date.now() + CODE_TTL_MS, attempts: 0
-      });
 
       try {
         const recent = await s.get(`email-cooldown:${mail}`, { type: 'json' }).catch(() => null);
@@ -58,6 +54,11 @@ exports.handler = async (event) => {
         const emailLimit = await rateLimit(s, `email-send:${mail}`, 3, 15 * 60 * 1000);
         const ipEmailLimit = await rateLimit(s, `email-send-ip:${ip}`, 5, 60 * 60 * 1000);
         if (!emailLimit.allowed || !ipEmailLimit.allowed) throw new Error('RATE_LIMIT');
+        // Код записуємо тільки після лімітів: чужі запити не повинні анулювати чинний код власника.
+        await s.setJSON(`pending-reset:${mail}`, {
+          userId: user.userId, username: user.username, codeHash: hashCode(code).toString('hex'),
+          expiresAt: Date.now() + CODE_TTL_MS, attempts: 0
+        });
         await sendCodeEmail(mail, code, 'reset');
         await s.setJSON(`email-cooldown:${mail}`, { sentAt: Date.now() });
         await s.setJSON(`email-cooldown-ip:${ip}`, { sentAt: Date.now() });
@@ -90,6 +91,9 @@ exports.handler = async (event) => {
       }
       const globalRl = await protectCodeAttempt(s, 'password-reset-verify', pending.userId || mail, ip, 8, 15 * 60 * 1000);
       if (!globalRl.allowed) return { statusCode: 429, body: JSON.stringify({ error: `Забагато спроб. Спробуй через ${globalRl.retryAfter} с.` }) };
+      // Ліміт без IP: розподілений перебір 6-значного коду не обходить обмеження.
+      const anyIpRl = await protectCodeAttempt(s, 'password-reset-verify-any', mail, 'any', 12, 15 * 60 * 1000);
+      if (!anyIpRl.allowed) return { statusCode: 429, body: JSON.stringify({ error: `Забагато спроб. Спробуй через ${anyIpRl.retryAfter} с.` }) };
       if (!safeCodeEqual(String(code).trim(), pending.codeHash)) {
         pending.attempts = (pending.attempts || 0) + 1;
         await s.setJSON(`pending-reset:${mail}`, pending);
@@ -99,6 +103,12 @@ exports.handler = async (event) => {
       const user = await s.get(`user:${pending.username}`, { type: 'json' }).catch(() => null);
       if (!user) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Користувача не знайдено' }) };
+      }
+      // Код діє, лише поки ця пошта все ще належить цьому акаунту (email могли змінити після запиту коду).
+      const stillOwned = await s.get(`email:${mail}`, { type: 'json' }).catch(() => null);
+      if (!stillOwned || String(stillOwned.username).toLowerCase() !== String(pending.username).toLowerCase() || String(user.email || '').toLowerCase() !== mail) {
+        await s.delete(`pending-reset:${mail}`).catch(() => {});
+        return { statusCode: 400, body: JSON.stringify({ error: 'Запит не знайдено або прострочено, запроси код ще раз' }) };
       }
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = hashPassword(newPassword, salt);

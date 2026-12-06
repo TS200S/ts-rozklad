@@ -270,6 +270,7 @@ exports.handler = async (event) => {
       const username = String(body.username || '').trim().toLowerCase();
       const user = await s.get(`user:${username}`, { type: 'json' }).catch(() => null);
       if (!user) return json(404, { error: 'Користувача не знайдено' });
+      if (username !== admin.user.username && !canManageTarget(admin, user)) return json(403, { error: 'Недостатньо прав для перегляду сесій цього акаунта' });
       const sessions = await listSessionsForUser(s, user.userId);
       return json(200, {
         ok: true,
@@ -420,19 +421,13 @@ exports.handler = async (event) => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) return json(400, { error: 'Невірний формат email' });
       const existing = await s.get(`email:${rawEmail}`, { type: 'json' }).catch(() => null);
       if (existing && String(existing.username).toLowerCase() !== username) return json(409, { error: 'Цей email вже прив’язаний до іншого акаунта' });
-      if (user.email && user.email !== rawEmail) await s.delete(`email:${user.email}`).catch(() => {});
       const code = String(crypto.randomInt(100000, 1000000));
-      user.email = rawEmail; user.emailVerified = true; user.emailRecoveryUpdatedByAdminAt = Date.now();
-      await s.setJSON(`email:${rawEmail}`, { username });
+      // Нічого не змінюємо в акаунті до введення коду: ні email, ні emailVerified, ні індекс email:.
       await s.setJSON(`admin-email-confirm:${username}`, { codeHash: hashCode(code).toString('hex'), email: rawEmail, expiresAt: Date.now() + 15 * 60 * 1000, attempts: 0, admin: admin.user.username });
-      await s.setJSON(`user:${username}`, user);
-      await recordActivity(s, user.userId, 'admin-email-changed', { admin: admin.user.username, oldEmail: oldEmail || null, newEmail: rawEmail });
-      try { await sendAdminRecoveryEmail(rawEmail, code); } catch (mailErr) { /* email is changed for recovery, notification failure is logged */ }
-      if (oldEmail && oldEmail !== rawEmail) {
-        try { await sendAdminRecoveryEmail(oldEmail, code); } catch {}
-      }
-      await auditAdmin(s, admin, 'update-email', { username, changed: oldEmail !== rawEmail });
-      return json(200, { ok: true, email: user.email, emailVerified: true, confirmationSent: true });
+      await recordActivity(s, user.userId, 'admin-email-change-requested', { admin: admin.user.username, oldEmail: oldEmail || null, newEmail: rawEmail });
+      try { await sendAdminRecoveryEmail(rawEmail, code); } catch (mailErr) { /* код не дійшов: pending лишається, адмін може запросити новий */ }
+      await auditAdmin(s, admin, 'update-email', { username, pending: true, changed: oldEmail !== rawEmail });
+      return json(200, { ok: true, email: user.email || null, emailVerified: user.emailVerified === true, pendingEmail: rawEmail, confirmationSent: true });
     }
 
     if (action === 'confirm-admin-email') {
@@ -449,6 +444,16 @@ exports.handler = async (event) => {
       if (!rl.allowed) return json(429, { error: `Забагато спроб. Спробуй через ${rl.retryAfter} с.` });
       if (Number(pending.attempts || 0) >= 5) { await s.delete(`admin-email-confirm:${username}`).catch(() => {}); return json(429, { error: 'Забагато неправильних кодів. Запроси новий.' }); }
       if (!safeCodeEqual(code, pending.codeHash)) { pending.attempts = Number(pending.attempts || 0) + 1; await s.setJSON(`admin-email-confirm:${username}`, pending); return json(401, { error: 'Невірний код' }); }
+      const taken = await s.get(`email:${pending.email}`, { type: 'json' }).catch(() => null);
+      if (taken && String(taken.username).toLowerCase() !== username) { await s.delete(`admin-email-confirm:${username}`).catch(() => {}); return json(409, { error: 'Цей email вже прив’язаний до іншого акаунта' }); }
+      const oldEmail = user.email || '';
+      if (oldEmail && oldEmail !== pending.email) {
+        const oldIdx = await s.get(`email:${oldEmail}`, { type: 'json' }).catch(() => null);
+        if (oldIdx && String(oldIdx.username).toLowerCase() === username) await s.delete(`email:${oldEmail}`).catch(() => {});
+      }
+      user.email = pending.email; user.emailVerified = true; user.emailRecoveryUpdatedByAdminAt = Date.now();
+      await s.setJSON(`email:${pending.email}`, { username });
+      await s.setJSON(`user:${username}`, user);
       await s.delete(`admin-email-confirm:${username}`).catch(() => {});
       await recordActivity(s, user.userId, 'admin-email-confirmed', { admin: admin.user.username, email: pending.email });
       await auditAdmin(s, admin, 'confirm-admin-email', { username });
@@ -515,6 +520,7 @@ exports.handler = async (event) => {
       const ip = String(body.ip || '').trim();
       if (!ip || !net.isIP(ip)) return json(400, { error: 'Вкажи коректну IPv4 або IPv6 адресу' });
       if (String(body.confirm || '') !== 'BAN IP') return json(400, { error: 'Для блокування IP введи: BAN IP' });
+      if (ip === getClientIp(event)) return json(400, { error: 'Не можна заблокувати власну IP-адресу (втратиш доступ до панелі)' });
       await setIpBan(s, ip, { reason: body.reason, duration: body.duration, username: body.username });
       await auditAdmin(s, admin, 'ip-ban', { ip, duration: body.duration || 'forever' });
       return json(200, { ok: true });
@@ -569,6 +575,7 @@ exports.handler = async (event) => {
       const username = String(body.username || '').trim().toLowerCase();
       const target = await s.get(`user:${username}`, { type: 'json' }).catch(() => null);
       if (!target || !target.userId) return json(404, { error: 'Користувача не знайдено' });
+      if (username !== admin.user.username && !canManageTarget(admin, target)) return json(403, { error: 'Недостатньо прав для цього акаунта' });
       if (String(body.confirm || '') !== `AI ${username}`) return json(400, { error: `Для підтвердження введи: AI ${username}` });
       if (action === 'ai-reset-usage') {
         await aiCore.resetUsage(s, target.userId);

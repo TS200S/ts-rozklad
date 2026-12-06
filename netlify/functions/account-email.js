@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { store } = require('./lib/store');
+const { store, atomicUpdateJSON } = require('./lib/store');
 const { validateSession, extractToken } = require('./lib/session');
 const { sendCodeEmail } = require('./lib/mailer');
 const { enforceIpBan, getClientIp, rateLimit, protectCodeAttempt, safeCodeEqual, hashCode, isSameOriginRequest } = require('./lib/security');
@@ -82,8 +82,9 @@ exports.handler = async (event) => {
         await sendCodeEmail(mail, code, 'email');
         await s.setJSON(`email-cooldown:${mail}`, { sentAt: Date.now() });
         await s.setJSON(`email-cooldown-ip:${ip}`, { sentAt: Date.now() });
-      } catch {
+      } catch (sendErr) {
         await s.delete(`pending-email:${user.username}`).catch(() => {});
+        if (/^RATE_LIMIT/.test(String(sendErr && sendErr.message))) return json(429, { error: 'Забагато запитів коду. Спробуй трохи пізніше.' });
         return json(500, { error: 'Не вдалось надіслати листа з кодом. Перевір налаштування Gmail і спробуй ще раз.' });
       }
 
@@ -109,21 +110,28 @@ exports.handler = async (event) => {
 
       const globalRl = await protectCodeAttempt(s, 'email-change-verify', user.userId, getClientIp(event), 8, 15 * 60 * 1000);
       if (!globalRl.allowed) return json(429, { error: `Забагато спроб. Спробуй через ${globalRl.retryAfter} с.` });
+      // Ліміт без прив'язки до IP: перебір коду з багатьох адрес (або паралельними запитами) не обходить обмеження.
+      const userRl = await protectCodeAttempt(s, 'email-change-verify-user', user.userId, 'any', 12, 15 * 60 * 1000);
+      if (!userRl.allowed) return json(429, { error: `Забагато спроб. Спробуй через ${userRl.retryAfter} с.` });
       if (!safeCodeEqual(code, pending.codeHash)) {
         pending.attempts = (pending.attempts || 0) + 1;
         await s.setJSON(`pending-email:${user.username}`, pending);
         return json(400, { error: 'Невірний код' });
       }
 
-      const existing = await s.get(`email:${pending.email}`, { type: 'json' }).catch(() => null);
-      if (existing && String(existing.username).toLowerCase() !== user.username.toLowerCase()) {
+      // Атомарно «захоплюємо» email: два акаунти, що підтверджують одну адресу одночасно, не отримають її обидва.
+      const me = user.username.toLowerCase();
+      const claim = await atomicUpdateJSON(`email:${pending.email}`, null, cur => (cur ? undefined : { username: user.username }), { store: s });
+      const owner = claim.modified ? me : String(claim.value?.username || '').toLowerCase();
+      if (owner !== me) {
         await s.delete(`pending-email:${user.username}`).catch(() => {});
         return json(409, { error: 'Цей email вже прив’язаний до іншого акаунта' });
       }
 
-      // Remove the old email index if this account already had one.
+      // Старий індекс видаляємо тільки якщо він справді належить цьому акаунту.
       if (user.email && user.email !== pending.email) {
-        await s.delete(`email:${user.email}`).catch(() => {});
+        const oldIdx = await s.get(`email:${user.email}`, { type: 'json' }).catch(() => null);
+        if (oldIdx && String(oldIdx.username).toLowerCase() === me) await s.delete(`email:${user.email}`).catch(() => {});
       }
 
       user.email = pending.email;
@@ -132,7 +140,6 @@ exports.handler = async (event) => {
 
       await s.setJSON(`user:${user.username}`, user);
       await recordActivity(s, user.userId, 'email-changed', { ip: getClientIp(event), email: user.email });
-      await s.setJSON(`email:${pending.email}`, { username: user.username });
       await s.delete(`pending-email:${user.username}`).catch(() => {});
 
       return json(200, { ok: true, email: user.email, emailVerified: true });

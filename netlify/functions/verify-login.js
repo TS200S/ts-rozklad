@@ -19,7 +19,9 @@ exports.handler = async event => {
     const ip = getClientIp(event);
     const rl = await rateLimit(s, `login-code:${challengeId}:${ip}`, 5, 15 * 60 * 1000);
     const globalRl = await protectCodeAttempt(s, 'login-code-global', pending.userId || pending.username, ip, 10, 15 * 60 * 1000);
-    if (!rl.allowed || !globalRl.allowed) return json(429, { error: 'Забагато спроб. Запроси новий код.' });
+    // Ліміт без IP на конкретний запит входу: розподілений перебір 6-значного коду не обходить обмеження.
+    const anyIpRl = await rateLimit(s, `login-code-any:${challengeId}`, 10, 15 * 60 * 1000);
+    if (!rl.allowed || !globalRl.allowed || !anyIpRl.allowed) return json(429, { error: 'Забагато спроб. Запроси новий код.' });
     const code = String(body.code || '').trim();
     if (!/^\d{6}$/.test(code) || !safeCodeEqual(code, pending.codeHash || '')) {
       pending.attempts = (pending.attempts || 0) + 1;

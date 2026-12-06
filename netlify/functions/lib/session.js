@@ -154,15 +154,21 @@ async function deleteAllSessionsForUser(s, userId) {
 }
 
 async function listSessionsForUser(s, userId) {
-  const list = (await s.get(`user-sessions:${userId}`, { type: 'json' }).catch(() => null)) || [];
-  const sessions = []; const validKeys = []; const now = Date.now();
+  const listKey = `user-sessions:${userId}`;
+  const list = (await s.get(listKey, { type: 'json' }).catch(() => null)) || [];
+  const sessions = []; const staleKeys = new Set(); const now = Date.now();
   for (const key of list) {
     const sess = await s.get(key, { type: 'json' }).catch(() => null);
-    if (!sess) continue;
-    if (sess.expiresAt <= now) { await s.delete(key).catch(() => {}); continue; }
-    sessions.push({ ...sess, sessionKey: key }); validKeys.push(key);
+    if (!sess) { staleKeys.add(key); continue; }
+    if (sess.expiresAt <= now) { await s.delete(key).catch(() => {}); staleKeys.add(key); continue; }
+    sessions.push({ ...sess, sessionKey: key });
   }
-  if (validKeys.length) await s.setJSON(`user-sessions:${userId}`, validKeys).catch(() => {}); else await s.delete(`user-sessions:${userId}`).catch(() => {});
+  // Атомарно видаляємо тільки застарілі ключі: нова сесія, створена паралельно, не загубиться зі списку.
+  if (staleKeys.size) await atomicUpdateJSON(listKey, [], cur => {
+    const arr = Array.isArray(cur) ? cur : [];
+    const next = arr.filter(k => !staleKeys.has(k));
+    return next.length === arr.length ? undefined : next;
+  }, { store: s }).catch(() => {});
   return sessions;
 }
 
@@ -177,7 +183,7 @@ async function revokeSessionById(s, userId, sessionId, exceptToken = '') {
     if (String(sess.sessionId) === String(sessionId)) {
       await s.delete(key).catch(() => {});
       await recordActivity(s, userId, 'session-revoked-by-user', { targetSessionId: String(sessionId).slice(0,32), reason:'user-request' }).catch(()=>{});
-      const next=list.filter(x=>x!==key); if(next.length) await s.setJSON(`user-sessions:${userId}`,next); else await s.delete(`user-sessions:${userId}`);
+      await atomicUpdateJSON(`user-sessions:${userId}`, [], cur => (Array.isArray(cur) ? cur : []).filter(x => x !== key), { store: s }).catch(() => {});
       return true;
     }
   }
@@ -202,7 +208,7 @@ async function revokeOtherSessions(s, userId, exceptToken) {
   const list = (await s.get(`user-sessions:${userId}`, { type: 'json' }).catch(() => null)) || [];
   const exceptKey = secureSessionKey(exceptToken); let count = 0;
   for (const key of list) { if (key === exceptKey) continue; if (await s.get(key,{type:'json'}).catch(()=>null)) { await s.delete(key).catch(()=>{}); count++; } }
-  const next=list.filter(k=>k===exceptKey); if(next.length) await s.setJSON(`user-sessions:${userId}`,next); else await s.delete(`user-sessions:${userId}`);
+  await atomicUpdateJSON(`user-sessions:${userId}`, [], cur => (Array.isArray(cur) ? cur : []).filter(k => k === exceptKey || !list.includes(k)), { store: s }).catch(() => {});
   return count;
 }
 

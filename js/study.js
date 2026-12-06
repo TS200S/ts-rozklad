@@ -1,0 +1,66 @@
+/* ===== v1.6 study: absences, points calculator, semester countdown ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const uid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>dayKey();
+function stats(id){const A=study.abs.filter(x=>x.s===id),P=study.pts.filter(x=>x.s===id);const ab=A.reduce((n,x)=>n+(x.n||1),0),v=P.reduce((n,x)=>n+x.v,0),m=P.reduce((n,x)=>n+x.m,0);
+  return{ab,v,m,items:P.length,pct:m?Math.round(v/m*100):null,tg:Number(study.tg[id])||60,rm:Number(study.rm&&study.rm[id])||0}}
+function refresh(){try{if(typeof renderSubjects==='function')renderSubjects();if(typeof renderToday==='function')renderToday()}catch(e){}}
+/* ---------- subjects tab ---------- */
+window.renderSubjects=function(){
+  let h=`<div class="sx-head"><div class="sx-t">Предмети · успішність</div><button class="btn-b" onclick="openAddSubject()">+ Додати</button></div>`;
+  subjects.forEach(subj=>{const days=[];DAYS.forEach((_,di)=>{if((schedule[di]||[]).some(sl=>sl.subjId===subj.id))days.push(DS[di])});const S=stats(subj.id);
+    const bar=S.pct==null?'':`<div class="sx-bar"><b style="width:${Math.min(100,S.pct)}%;background:${S.pct>=S.tg?'var(--success)':'var(--warn)'}"></b><i style="left:${S.tg}%"></i></div>`;
+    h+=`<div class="card sx" data-sid="${esc(subj.id)}" onclick="studyOpen(this.dataset.sid)"><div class="sx-r"><div class="subj-dot" style="background:${esc(subj.color)}"></div><div class="subj-info"><div class="subj-name">${esc(subj.name)}</div><div class="subj-teacher">${subj.teacher?esc(subj.teacher):'Викладач не вказаний'}</div>${days.length?`<div style="margin-top:5px">${days.map(d=>`<span class="chip">${d}</span>`).join(' ')}</div>`:''}</div>
+      <div class="sx-k"><div><b>${S.ab}</b><small>Н-ок</small></div><div><b>${S.pct==null?'—':S.pct+'%'}</b><small>${S.m?S.v+'/'+S.m:'бали'}</small></div></div>
+      <button class="sx-e" data-sid="${esc(subj.id)}" onclick="event.stopPropagation();openEditSubject(this.dataset.sid)" aria-label="Редагувати предмет">${ico('edit3',16)}</button></div>${bar}</div>`});
+  if(!subjects.length)h+=`<div class="es"><div class="es-i">📚</div><b>Предметів поки немає</b><p>Додай перший предмет, щоб вести пропуски та бали.</p><button class="btn-b" onclick="openAddSubject()">+ Додати предмет</button></div>`;
+  $('tab-subjects').innerHTML=h};
+/* ---------- study modal ---------- */
+const ov=document.createElement('div');ov.className='overlay hidden';ov.id='study-overlay';ov.onclick=e=>{if(e.target===ov)studyClose()};ov.innerHTML='<div class="modal"><div class="mhandle"></div><div id="study-body"></div></div>';document.body.appendChild(ov);
+let cur=null;
+window.studyClose=()=>ov.classList.add('hidden');
+window.studyOpen=id=>{if(!subjects.some(s=>s.id===id))return;cur=id;studyDraw();ov.classList.remove('hidden')};
+function calc(S){const total=S.m+S.rm;if(!total)return{t:'Додай бали та вкажи, скільки ще можна набрати.',c:''};const need=Math.ceil(total*S.tg/100-S.v);
+  if(need<=0)return{t:`✅ Мінімум ${S.tg}% уже набрано`,c:'ok'};
+  if(need>S.rm)return{t:`⚠️ Навіть з максимумом за решту (${S.rm}) не вистачає ${need-S.rm} балів до ${S.tg}%`,c:'bad'};
+  return{t:`Потрібно ще ${need} із ${S.rm} можливих балів (${Math.round(need/S.rm*100)}% від решти)`,c:'warn'}}
+function studyDraw(){const sj=subjects.find(s=>s.id===cur);if(!sj)return;const S=stats(cur),c=calc(S);const A=study.abs.filter(x=>x.s===cur).sort((a,b)=>b.d.localeCompare(a.d)),P=study.pts.filter(x=>x.s===cur).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  const fd=d=>d?d.split('-').reverse().join('.'):'';
+  $('study-body').innerHTML=`<div class="mtitle" style="display:flex;gap:10px;align-items:center"><span class="subj-dot" style="background:${esc(sj.color)}"></span>${esc(sj.name)}</div>
+  <div class="st-sum"><div><b>${S.ab}</b><small>Н-ок</small></div><div><b>${S.pct==null?'—':S.pct+'%'}</b><small>${S.m?S.v+' / '+S.m:'бали'}</small></div><div><b>${S.tg}%</b><small>ціль</small></div></div>
+  <div class="st-sec">Калькулятор балів</div>
+  <div class="st-grid"><label>Потрібний % для заліку<input type="number" inputmode="numeric" min="1" max="100" value="${S.tg}" onchange="studySet('tg',this.value)"></label><label>Скільки ще можна набрати (бали)<input type="number" inputmode="numeric" min="0" max="1000" value="${S.rm}" onchange="studySet('rm',this.value)"></label></div>
+  <div class="st-res ${c.c}">${c.t}</div>
+  <div class="st-sec">Бали <span>${P.length}</span></div>
+  ${P.map(x=>`<div class="st-it"><span>${esc(x.t||'Робота')}</span><em>${x.v}/${x.m}</em><button data-id="${esc(x.id)}" onclick="studyDel('pts',this.dataset.id)" aria-label="Видалити">✕</button></div>`).join('')||'<div class="st-e">Ще немає балів</div>'}
+  <div class="st-add"><input id="sp-t" placeholder="Модуль / лаба" maxlength="100"><input id="sp-v" type="number" inputmode="decimal" placeholder="бали" min="0" max="1000"><input id="sp-m" type="number" inputmode="decimal" placeholder="макс." min="1" max="1000"><button class="btn-b" onclick="studyAddPts()">+</button></div>
+  <div class="st-sec">Пропуски (Н-ки) <span>${S.ab}</span></div>
+  ${A.map(x=>`<div class="st-it"><span>${fd(x.d)}${x.r?' · '+esc(x.r):''}</span><em>${x.n} ${x.n>1?'пари':'пара'}</em><button data-id="${esc(x.id)}" onclick="studyDel('abs',this.dataset.id)" aria-label="Видалити">✕</button></div>`).join('')||'<div class="st-e">Пропусків немає 🎉</div>'}
+  <div class="st-add"><input id="sa-d" type="date" value="${today()}"><select id="sa-n"><option value="1">1 пара</option><option value="2">2 пари</option><option value="3">3 пари</option><option value="4">4 пари</option></select><input id="sa-r" placeholder="Причина (необов’язково)" maxlength="120"><button class="btn-b" onclick="studyAddAbs()">+</button></div>
+  <div class="mbtns"><button class="mbcancel" onclick="studyClose()" style="width:100%">Закрити</button></div>`}
+window.studySet=(k,v)=>{v=Math.max(k==='tg'?1:0,Math.min(k==='tg'?100:1000,Math.round(Number(v)||0)));if(k==='tg')study.tg[cur]=v;else{study.rm=study.rm||{};study.rm[cur]=v}saveStudy();studyDraw();refresh()};
+window.studyAddPts=()=>{const t=$('sp-t').value.trim().slice(0,100),v=Number($('sp-v').value),m=Number($('sp-m').value);if(!(m>0)||!(v>=0)||v>m*1.5){toast('⚠️ Вкажи бали та максимум (бали не більші за максимум)');return}
+  study.pts.push({id:uid(),s:cur,t,v:Math.round(v*10)/10,m:Math.round(m*10)/10,d:today()});saveStudy();haptic();studyDraw();refresh()};
+window.studyAddAbs=()=>{const d=$('sa-d').value||today(),n=Number($('sa-n').value)||1,r=$('sa-r').value.trim().slice(0,120);study.abs.push({id:uid(),s:cur,d,n,r});saveStudy();haptic();toast('✅ Пропуск записано');studyDraw();refresh()};
+window.studyDel=(k,id)=>{study[k]=study[k].filter(x=>x.id!==id);saveStudy();studyDraw();refresh()};
+/* ---------- semester countdown ---------- */
+const dleft=ds=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||''))return null;const a=new Date();a.setHours(0,0,0,0);const [y,m,d]=ds.split('-').map(Number);return Math.round((new Date(y,m-1,d)-a)/864e5)};
+const dword=n=>n+' '+pluralUk(Math.abs(n),'день','дні','днів');
+window.semOpen=()=>{const S=cfg.semester||{};$('study-body').innerHTML=`<div class="mtitle">Семестр</div><div class="hint2">Вкажи дати, і на головній з’являться відлік і прогрес.</div>
+  <div class="st-grid" style="grid-template-columns:1fr"><label>Початок семестру<input id="sm-s" type="date" value="${esc(S.start||'')}"></label><label>Початок сесії / кінець семестру<input id="sm-e" type="date" value="${esc(S.session||'')}"></label><label>Початок канікул<input id="sm-h" type="date" value="${esc(S.holidays||'')}"></label></div>
+  <div class="mbtns"><button class="mbcancel" onclick="studyClose()">Скасувати</button><button class="mbsave" onclick="semSave()">Зберегти</button></div>`;ov.classList.remove('hidden')};
+window.semSave=()=>{const g=id=>/^\d{4}-\d{2}-\d{2}$/.test($(id).value)?$(id).value:'';cfg.semester={start:g('sm-s'),session:g('sm-e'),holidays:g('sm-h')};saveCfg();studyClose();refresh();toast('✅ Дати збережено')};
+/* ---------- bento tiles ---------- */
+BT_REG.study={n:'Успішність / Пропуски',min:[3,2],html:()=>{const rows=subjects.map(s=>({s,S:stats(s.id)})).filter(r=>r.S.items||r.S.ab);
+  const V=rows.reduce((n,r)=>n+r.S.v,0),M=rows.reduce((n,r)=>n+r.S.m,0),AB=study.abs.reduce((n,x)=>n+(x.n||1),0);
+  return`<h2>Успішність<span>Н-ок: ${AB}</span></h2><div class="bt-big">${M?Math.round(V/M*100)+'<small>%</small>':'—'} <small>${M?V+' з '+M+' балів':'Додай бали в «Предметах»'}</small></div>`+rows.slice(0,5).map(r=>`<div class="bt-it" data-sid="${esc(r.s.id)}" onclick="studyOpen(this.dataset.sid)"><i style="background:${esc(r.s.color)}"></i><span>${esc(r.s.name)}</span><em>${r.S.pct==null?'':r.S.pct+'% · '}Н ${r.S.ab}</em></div>`).join('')}};
+BT_REG.semester={n:'До сесії / канікул',min:[3,2],html:()=>{const S=cfg.semester||{},ds=dleft(S.session),dh=dleft(S.holidays);
+  if(ds==null&&dh==null)return`<h2>Семестр</h2><div class="bt-mu">Задай дати сесії та канікул, і тут з’явиться відлік.</div><button class="btn-b" style="margin-top:12px" onclick="semOpen()">Задати дати</button>`;
+  const st=S.start?dleft(S.start):null,end=dleft(S.session||S.holidays),pr=(st!=null&&end!=null&&st-end!==0)?Math.max(0,Math.min(100,Math.round(-st/(end-st)*100))):0;
+  const line=(l,d)=>d==null?'':`<div class="bt-cd"><b style="color:${d<0?'var(--text4)':d<=14?'var(--warn)':'var(--text)'}">${d<0?'позаду':d===0?'сьогодні':d}</b><span>${d>0?pluralUk(d,'день','дні','днів')+' ':''}${l}</span></div>`;
+  return`<h2>Семестр<button class="bt-lnk" onclick="semOpen()">Змінити</button></h2><div class="bt-cds">${line('до сесії',ds)}${line('до канікул',dh)}</div><div class="bt-bar a"><b style="width:${pr}%"></b></div><div class="bt-row"><span>Пройшло <b>${pr}%</b></span></div>`}};
+/* ---------- now-tile helpers ---------- */
+window.btNote=id=>{const s=getSubj(id),d=new Date(),dd=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');openAddNote();const f=$('nf-text');f.value=`Конспект: ${s.name} (${dd})\n`;setTimeout(()=>{f.focus();f.setSelectionRange(f.value.length,f.value.length)},80)};
+window.btAsk=id=>{const s=getSubj(id),p=$('ai-chat-panel');if(!p||!p.classList.contains('open'))toggleAiChat();setTimeout(()=>{const i=$('ai-chat-input');if(i){i.value=`Зараз пара «${s.name}». `;i.focus()}},260)};
+})();

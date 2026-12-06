@@ -69,12 +69,6 @@ exports.handler = async (event) => {
       const hash = hashPassword(password, salt);
       const code = genCode();
 
-      await s.setJSON(`pending-reg:${mail}`, {
-        username: uname, nickname: nick, salt, hash, codeHash: hashCode(code).toString('hex'),
-        expiresAt: Date.now() + CODE_TTL_MS,
-        attempts: 0
-      });
-
       try {
         const recent = await s.get(`email-cooldown:${mail}`, { type: 'json' }).catch(() => null);
         const ipRecent = await s.get(`email-cooldown-ip:${ip}`, { type: 'json' }).catch(() => null);
@@ -82,10 +76,18 @@ exports.handler = async (event) => {
         const emailLimit = await rateLimit(s, `email-send:${mail}`, 3, 15 * 60 * 1000);
         const ipEmailLimit = await rateLimit(s, `email-send-ip:${ip}`, 5, 60 * 60 * 1000);
         if (!emailLimit.allowed || !ipEmailLimit.allowed) throw new Error('RATE_LIMIT');
+        // Запис очікуваної реєстрації тільки ПІСЛЯ перевірки лімітів: інакше чужий запит стирає чинний код власника пошти.
+        await s.setJSON(`pending-reg:${mail}`, {
+          username: uname, nickname: nick, salt, hash, codeHash: hashCode(code).toString('hex'),
+          expiresAt: Date.now() + CODE_TTL_MS,
+          attempts: 0
+        });
         await sendCodeEmail(mail, code, 'register');
         await s.setJSON(`email-cooldown:${mail}`, { sentAt: Date.now() });
         await s.setJSON(`email-cooldown-ip:${ip}`, { sentAt: Date.now() });
       } catch (mailErr) {
+        if (/^RATE_LIMIT/.test(String(mailErr && mailErr.message))) return { statusCode: 429, body: JSON.stringify({ error: 'Забагато запитів коду. Спробуй трохи пізніше.' }) };
+        await s.delete(`pending-reg:${mail}`).catch(() => {});
         return { statusCode: 500, body: JSON.stringify({ error: 'Не вдалось надіслати листа з кодом. Спробуй пізніше.' }) };
       }
 
@@ -113,6 +115,8 @@ exports.handler = async (event) => {
       }
       const globalRl = await protectCodeAttempt(s, 'register-verify', pending.username || mail, ip, 8, 15 * 60 * 1000);
       if (!globalRl.allowed) return { statusCode: 429, body: JSON.stringify({ error: `Забагато спроб. Спробуй через ${globalRl.retryAfter} с.` }) };
+      const anyIpRl = await protectCodeAttempt(s, 'register-verify-any', mail, 'any', 12, 15 * 60 * 1000);
+      if (!anyIpRl.allowed) return { statusCode: 429, body: JSON.stringify({ error: `Забагато спроб. Спробуй через ${anyIpRl.retryAfter} с.` }) };
       if (!safeCodeEqual(String(code).trim(), pending.codeHash)) {
         pending.attempts = (pending.attempts || 0) + 1;
         await s.setJSON(`pending-reg:${mail}`, pending);
@@ -137,8 +141,15 @@ exports.handler = async (event) => {
         salt: pending.salt, hash: pending.hash,
         createdAt: Date.now(), lastActive: Date.now(), security: { newDeviceEmail: true, requireNewDeviceEmail: false, requireEveryLoginEmail: false }, trustedDeviceIds: []
       };
-      await s.setJSON(`user:${pending.username}`, userRecord);
-      await s.setJSON(`email:${mail}`, { username: pending.username });
+      // Атомарно: два одночасні підтвердження з однаковим логіном не можуть перезаписати акаунт одне одного.
+      const created = await s.setJSON(`user:${pending.username}`, userRecord, { onlyIfNew: true });
+      if (!created.modified) { await s.delete(`pending-reg:${mail}`).catch(() => {}); return { statusCode: 409, body: JSON.stringify({ error: 'Цей логін щойно зайняли, зареєструйся ще раз' }) }; }
+      const emailClaimed = await s.setJSON(`email:${mail}`, { username: pending.username }, { onlyIfNew: true });
+      if (!emailClaimed.modified) {
+        await s.delete(`user:${pending.username}`).catch(() => {});
+        await s.delete(`pending-reg:${mail}`).catch(() => {});
+        return { statusCode: 409, body: JSON.stringify({ error: 'На цей email вже зареєстровано акаунт' }) };
+      }
       await s.delete(`pending-reg:${mail}`).catch(() => {});
 
       const meta = sessionMeta(event);
