@@ -94,8 +94,13 @@ function hashIpForLog(ip) {
 function isSameOriginRequest(event) {
   const origin = String(event?.headers?.origin || event?.headers?.Origin || '').trim();
   if (!origin) return true;
+  // Same-origin по определению: Origin совпадает с хостом, на который пришёл запрос (Host задаёт Netlify, не страница).
+  // Работает для основного адреса, Deploy Preview, branch deploy и своего домена без ручной настройки.
+  const host = String(event?.headers?.host || event?.headers?.Host || '').trim().toLowerCase();
+  if (host && (origin.toLowerCase() === `https://${host}` || origin.toLowerCase() === `http://${host}`)) return true;
   const allowed = new Set([
     String(process.env.URL || '').replace(/\/$/, ''),
+    String(process.env.DEPLOY_URL || '').replace(/\/$/, ''),
     String(process.env.DEPLOY_PRIME_URL || '').replace(/\/$/, '')
   ].filter(Boolean));
   return allowed.size === 0 || allowed.has(origin);
