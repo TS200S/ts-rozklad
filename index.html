@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TS_Daily</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e1015">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TS_Daily">
+<script>
+(function(){try{var d=document.documentElement,c=JSON.parse(localStorage.getItem('ts_cfg')||'{}');
+d.setAttribute('data-theme',c.theme||'blue');
+if(c.theme==='custom'&&c.customColor){d.style.setProperty('--accent',c.customColor);d.style.setProperty('--accent2',c.customColor);}
+window.__tsName=localStorage.getItem('ts_nickname')||c.name||'';
+if(localStorage.getItem('ts_nosplash')==='1'||sessionStorage.getItem('ts_cold')==='1')d.classList.add('no-splash');
+else{sessionStorage.setItem('ts_cold','1');if(['wave','katana','eye','bar'].indexOf(c.splashAnim)>-1&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){d.classList.add('intro-cv');setTimeout(function(){d.classList.remove('intro-cv')},2600)}}}catch(e){}})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;500;600;700;800;900&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{
+      const nw=reg.installing;
+      nw.addEventListener('statechange',()=>{
+        if(nw.state==='installed'&&navigator.serviceWorker.controller) showUpdateBanner();
+      });
+    });
+  });
+}
+</script>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/anim.css">
+<link rel="stylesheet" href="css/redesign.css">
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="tsd-intro" style="position:fixed;inset:0;z-index:999999;pointer-events:none;display:none;overflow:hidden;"><canvas id="tsd-intro-canvas" style="width:100%;height:100%;display:block;"></canvas></div>
+<div id="splash"><div class="sp-sq">TS</div><h1>TS_Daily</h1><p id="splash-st">Синхронізація розкладу…</p><div class="sp-hi" id="splash-hi"></div><div class="sp-bar"><i></i></div></div>
+<script>(function(){var h=new Date().getHours(),n=window.__tsName||'',e=document.getElementById('splash-hi');if(e)e.textContent=(h<5?'Доброї ночі':h<12?'Доброго ранку':h<18?'Доброго дня':'Доброго вечора')+(n?', '+n:'');var st=document.getElementById('splash-st');setTimeout(function(){if(st)st.textContent='Готово'},550);setTimeout(function(){var sp=document.getElementById('splash');if(sp){sp.classList.add('out');setTimeout(function(){sp.classList.add('gone')},520)}},950)})();</script>
+
+<!-- UPDATE BANNER -->
+<div id="update-banner">
+  <div class="update-inner">
+    <div class="update-text">🔄 <b>Нова версія доступна!</b> Оновіть для актуального розкладу</div>
+    <button class="update-btn" onclick="doUpdate()">Оновити</button>
+    <button class="update-close" onclick="this.parentElement.parentElement.style.display='none'">✕</button>
+  </div>
+</div>
+
+<!-- NOTIFICATION CENTER -->
+<div id="notif-center" style="display:none;position:fixed;top:0;right:0;bottom:0;width:320px;max-width:95vw;background:var(--bg2);border-left:1px solid var(--border);z-index:300;flex-direction:column;box-shadow:-8px 0 32px rgba(0,0,0,.5);animation:slideRight .25s ease">
+  <div style="padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+    <div style="flex:1;font-size:15px;font-weight:900;color:var(--text)">🔔 Сповіщення</div>
+    <button onclick="clearNotifs()" style="background:var(--danger-bg);border:1px solid rgba(239,68,68,.3);color:var(--danger);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:var(--font)">Очистити</button>
+    <button onclick="toggleNotifCenter()" style="background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:0 4px">✕</button>
+  </div>
+  <div id="notif-list" style="flex:1;overflow-y:auto;padding:12px"></div>
+</div>
+<div id="notif-overlay" style="display:none;position:fixed;inset:0;z-index:299" onclick="toggleNotifCenter()"></div>
+
+<!-- AI AVATAR LAUNCHER -->
+<button id="ai-avatar-btn" onclick="toggleAiChat()" title="AI-помічник" aria-label="Відкрити AI-чат">
+  <svg viewBox="0 0 64 64" width="38" height="38"><defs><linearGradient id="aig1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><circle id="ai-glow" cx="32" cy="32" r="29" fill="var(--accent)" opacity=".16"/><rect x="11" y="11" width="42" height="42" rx="15" fill="url(#aig1)"/><path class="ai-sp" fill="#fff" d="M32 17c1.3 7.4 4.6 10.7 12 12-7.4 1.3-10.7 4.6-12 12-1.3-7.4-4.6-10.7-12-12 7.4-1.3 10.7-4.6 12-12z"/><path fill="#fff" opacity=".85" d="M46 38.5c.5 2.8 1.8 4.1 4.6 4.6-2.8.5-4.1 1.8-4.6 4.6-.5-2.8-1.8-4.1-4.6-4.6 2.8-.5 4.1-1.8 4.6-4.6z"/><g><circle id="ai-eye-l" r="0"/><circle id="ai-eye-r" r="0"/><path id="ai-mouth-closed" d=""/><ellipse id="ai-mouth-open" rx="0" ry="0"/></g></svg>
+</button>
+
+<!-- AI CHAT PANEL -->
+<div id="ai-chat-panel">
+  <div id="ai-resize" title="Потягни, щоб змінити ширину"></div>
+  <div style="padding:14px 14px 11px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+    <svg viewBox="0 0 64 64" width="30" height="30"><defs><linearGradient id="aig2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><rect x="8" y="8" width="48" height="48" rx="16" fill="url(#aig2)"/><path fill="#fff" d="M32 15c1.4 8 5 11.6 13 13-8 1.4-11.6 5-13 13-1.4-8-5-11.6-13-13 8-1.4 11.6-5 13-13z"/></svg>
+    <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:900;color:var(--text)">ІІ-помічник</div><div id="ai-chat-status" style="font-size:10px;color:var(--text4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">онлайн</div></div>
+    <button class="ai-hbtn" onclick="aiCycleSize()" title="Розмір вікна" aria-label="Змінити розмір вікна">⤢</button>
+    <button class="ai-hbtn" onclick="aiClearChat()" title="Очистити чат" aria-label="Очистити чат">🗑</button>
+    <button class="ai-hbtn" onclick="toggleAiChat()" title="Закрити" aria-label="Закрити" style="font-size:17px">✕</button>
+  </div>
+  <div id="ai-chat-list" style="flex:1;overflow-y:auto;padding:14px"></div>
+  <div id="ai-files"></div>
+  <div style="padding:9px 12px 11px;display:flex;gap:7px;align-items:flex-end">
+    <input id="ai-file-input" type="file" multiple style="display:none" accept=".pdf,.txt,.md,.csv,.json,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" onchange="aiPickFiles(this)">
+    <button id="ai-attach-btn" class="ai-hbtn" style="height:40px;min-width:40px;border-radius:12px;font-size:16px" onclick="document.getElementById('ai-file-input').click()" title="Прикріпити файл" aria-label="Прикріпити файл">📎</button>
+    <textarea id="ai-chat-input" rows="1" placeholder="Напиши повідомлення…" style="flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:10px 12px;color:var(--text);font-family:var(--font);font-size:13px" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiChat()}" oninput="aiGrowInput(this)"></textarea>
+    <button id="ai-send-btn" onclick="sendAiChat()" aria-label="Надіслати" style="background:var(--accent);border:none;border-radius:12px;color:#fff;width:42px;height:40px;font-size:16px;cursor:pointer">➤</button>
+  </div>
+  <label id="ai-save-row" style="display:none;padding:0 14px 10px;font-size:11px;color:var(--text3);cursor:pointer"><input type="checkbox" id="ai-save-notes" checked onchange="try{localStorage.setItem('ts_ai_save',this.checked?'1':'0')}catch{}"> 💾 Зберегти прикріплені файли в «Нотатки»</label>
+</div>
+<div id="ai-chat-overlay" onclick="toggleAiChat()"></div>
+
+<div id="offline-bar">📵 Офлайн-режим: зміни збережуться локально</div>
+
+<!-- LOCK -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <span class="lock-ico">🔐</span>
+    <div class="lock-title">TS_Daily</div>
+
+    <!-- LOGIN -->
+    <div id="auth-view-login" class="auth-view">
+      <div class="lock-sub">Увійди у свій акаунт</div>
+      <input class="lock-input" id="auth-username" type="text" placeholder="Логін" maxlength="24" autocomplete="username" autocapitalize="off">
+      <div class="pass-wrap"><input class="lock-input" id="auth-password" type="password" placeholder="Пароль" maxlength="40" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()"><button type="button" class="pass-eye" onclick="togglePassword('auth-password',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <button class="lock-btn" id="auth-submit-btn" onclick="submitAuth()">Увійти</button>
+      <div class="lock-err" id="lock-err"></div>
+      <div style="margin-top:14px;font-size:12px;color:var(--text3)">
+        <a href="javascript:void(0)" onclick="showAuthView('reg1')" style="color:var(--accent2);font-weight:700;text-decoration:none">Немає акаунту? Зареєструватися</a>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text3)">
+        <a href="javascript:void(0)" onclick="showAuthView('forgot1')" style="color:var(--text3);text-decoration:none">Забув пароль?</a>
+      </div>
+    </div>
+
+    <!-- LOGIN STEP 2: email confirmation -->
+    <div id="auth-view-login2" class="auth-view" style="display:none">
+      <div class="lock-sub">Підтверди новий вхід</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px" id="login2-email-hint"></div>
+      <div class="mail-notice">📧 <b>Перевір пошту</b><br>На твою підтверджену адресу надіслано код. Якщо це не ти — не вводь код.</div>
+      <input class="lock-input" id="login2-code" type="text" inputmode="numeric" placeholder="000000" maxlength="6" onkeydown="if(event.key==='Enter')submitLoginVerification()">
+      <button class="lock-btn" id="login2-submit-btn" onclick="submitLoginVerification()">Підтвердити вхід</button>
+      <div class="lock-err" id="login2-err"></div>
+      <div style="margin-top:14px;font-size:12px;color:var(--text3)"><a href="javascript:void(0)" onclick="showAuthView('login')" style="color:var(--text3);text-decoration:none">← Скасувати</a></div>
+    </div>
+
+    <!-- REGISTER STEP 1: username/password/email -->
+    <div id="auth-view-reg1" class="auth-view" style="display:none">
+      <div class="lock-sub">Створи новий акаунт</div>
+      <input class="lock-input" id="reg-username" type="text" placeholder="Логін" maxlength="24" autocomplete="username" autocapitalize="off">
+      <input class="lock-input" id="reg-nickname" type="text" placeholder="Нікнейм" maxlength="24" autocomplete="nickname">
+      <div class="pass-wrap"><input class="lock-input" id="reg-password" type="password" placeholder="Пароль" maxlength="40" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassword('reg-password',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="pass-wrap"><input class="lock-input" id="reg-password-confirm" type="password" placeholder="Повтори пароль" maxlength="40" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassword('reg-password-confirm',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <input class="lock-input" id="reg-email" type="email" placeholder="Email" autocomplete="email" style="margin-top:8px">
+      <button class="lock-btn" id="reg-submit-btn" onclick="submitRegisterRequest()">Надіслати код на пошту</button>
+      <div class="lock-err" id="reg1-err"></div>
+      <div style="margin-top:14px;font-size:12px;color:var(--text3)">
+        <a href="javascript:void(0)" onclick="showAuthView('login')" style="color:var(--accent2);font-weight:700;text-decoration:none">Вже є акаунт? Увійти</a>
+      </div>
+    </div>
+
+    <!-- REGISTER STEP 2: enter code -->
+    <div id="auth-view-reg2" class="auth-view" style="display:none">
+      <div class="lock-sub">Введи код з листа</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px" id="reg2-email-hint"></div><div class="mail-notice">📧 <b>Перевір пошту</b><br>Якщо листа немає у папці «Вхідні», обов’язково перевір <b>«Спам»</b> або <b>«Небажана пошта»</b>. Лист може надійти із невеликою затримкою.</div>
+      <input class="lock-input" id="reg-code" type="text" inputmode="numeric" placeholder="000000" maxlength="6" onkeydown="if(event.key==='Enter')submitRegisterVerify()">
+      <button class="lock-btn" id="reg2-submit-btn" onclick="submitRegisterVerify()">Підтвердити</button>
+      <div class="lock-err" id="reg2-err"></div>
+      <div style="margin-top:14px;font-size:12px;color:var(--text3)">
+        <a href="javascript:void(0)" onclick="showAuthView('reg1')" style="color:var(--text3);text-decoration:none">← Назад</a>
+      </div>
+    </div>
+
+    <!-- FORGOT STEP 1: enter email -->
+    <div id="auth-view-forgot1" class="auth-view" style="display:none">
+      <div class="lock-sub">Відновлення паролю</div>
+      <input class="lock-input" id="forgot-email" type="email" placeholder="Твій email" autocomplete="email">
+      <button class="lock-btn" id="forgot1-submit-btn" onclick="submitForgotRequest()">Надіслати код</button>
+      <div class="lock-err" id="forgot1-err"></div>
+      <div style="margin-top:14px;font-size:12px;color:var(--text3)">
+        <a href="javascript:void(0)" onclick="showAuthView('login')" style="color:var(--text3);text-decoration:none">← Назад до входу</a>
+      </div>
+    </div>
+
+    <!-- FORGOT STEP 2: code + new password -->
+    <div id="auth-view-forgot2" class="auth-view" style="display:none">
+      <div class="lock-sub">Введи код та новий пароль</div>
+      <div class="mail-notice">📧 <b>Перевір пошту</b><br>Якщо листа немає у папці «Вхідні», обов’язково перевір <b>«Спам»</b> або <b>«Небажана пошта»</b>. Лист може надійти із невеликою затримкою.</div><input class="lock-input" id="forgot-code" type="text" inputmode="numeric" placeholder="000000" maxlength="6">
+      <div class="pass-wrap"><input class="lock-input" id="forgot-newpass" type="password" placeholder="Новий пароль" maxlength="40" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitForgotConfirm()"><button type="button" class="pass-eye" onclick="togglePassword('forgot-newpass',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <button class="lock-btn" id="forgot2-submit-btn" onclick="submitForgotConfirm()">Змінити пароль</button>
+      <div class="lock-err" id="forgot2-err"></div>
+      <div style="margin-top:14px;font-size:12px;color:var(--text3)">
+        <a href="javascript:void(0)" onclick="showAuthView('forgot1')" style="color:var(--text3);text-decoration:none">← Назад</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- OPTIONAL EMAIL SETUP FOR OLD ACCOUNTS -->
+<div id="email-setup-overlay">
+  <div id="email-setup-box">
+    <div class="email-title">📧 Добавь email</div>
+    <div class="email-sub" id="email-setup-sub">
+      У этого аккаунта пока нет email. Добавь его, чтобы потом можно было восстановить пароль.
+    </div>
+
+    <div class="mail-notice">📧 <b>Перевір пошту</b><br>Якщо листа немає у папці «Вхідні», обов’язково перевір <b>«Спам»</b> або <b>«Небажана пошта»</b>. Лист може надійти із невеликою затримкою.</div><div id="email-setup-step1">
+      <input class="email-input" id="account-email-input" type="email" placeholder="Твой email" autocomplete="email">
+      <button class="email-setup-btn" id="account-email-request-btn" onclick="requestAccountEmail()">Получить код</button>
+      <button class="email-setup-secondary" onclick="closeEmailSetup()">Позже</button>
+      <div class="email-setup-err" id="account-email-err"></div>
+    </div>
+
+    <div id="email-setup-step2" style="display:none">
+      <input class="email-input email-code" id="account-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyAccountEmail()">
+      <button class="email-setup-btn" id="account-email-verify-btn" onclick="verifyAccountEmail()">Подтвердить email</button>
+      <button class="email-setup-secondary" onclick="showEmailSetupStep(1)">← Изменить email</button>
+      <div class="email-setup-err" id="account-email-verify-err"></div>
+    </div>
+  </div>
+</div>
+
+
+<div id="account-block-overlay">
+  <div id="account-block-box">
+    <div class="bt" id="account-block-title">🔒 Акаунт заблоковано</div>
+    <div class="account-block-msg" id="account-block-msg">Доступ до цього акаунта обмежено адміністратором.</div>
+    <button class="lock-btn" style="margin-top:18px" onclick="forceLocalLogout()">Вийти</button>
+  </div>
+</div>
+<div id="ban-modal" class="ban-modal"><div id="ban-card" class="ban-card account">
+<div class="ban-icon" id="ban-icon">🔒</div><div class="ban-title" id="ban-title">АКАУНТ ЗАБЛОКОВАНО</div>
+<div class="ban-project">Адміністрація проекту <b>TS_Daily</b> повідомляє:</div>
+<div class="ban-section"><div class="ban-label">Причина блокування</div><div class="ban-value" id="ban-reason"></div></div>
+<div class="ban-section"><div class="ban-label">Термін блокування</div><div class="ban-value" id="ban-until"></div><div class="ban-timer" id="ban-timer"></div></div>
+<div class="ban-project" style="margin-top:13px">Якщо ви вважаєте блокування помилковим, зверніться до адміністрації проекту.</div>
+<div style="text-align:right;margin-top:16px"><button class="lock-btn" onclick="closeBanModal()">Закрити</button></div></div></div><!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo-area">
+      <img src="icon-192.png" class="logo-img" alt="TS">
+      <div><div class="logo-sub">Навчальний планер</div><div class="logo-title">TS_Daily</div></div>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <button id="cmdk-btn" class="hdr-chip" onclick="openCmdk()" aria-label="Пошук">Пошук <span style="opacity:.55;font-size:11px">Ctrl K</span></button>
+      <button id="bento-btn" class="hdr-chip" onclick="toggleBentoEdit()">Плитки</button>
+      <button id="view-btn" class="hdr-chip" onclick="toggleViewPop(event)" aria-haspopup="true" aria-expanded="false">Вигляд</button>
+      <div class="bell-wrap" style="margin-top:2px">
+        <button id="bell-btn" onclick="toggleNotifCenter()" style="background:none;border:none;cursor:pointer;padding:4px;border-radius:10px;transition:background .2s;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--text2)" title="Сповіщення"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button>
+        <span id="bell-badge" style="display:none;position:absolute;top:0px;right:0px;background:var(--danger);color:#fff;font-size:9px;font-weight:900;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-family:var(--font-mono);pointer-events:none">0</span>
+      </div>
+      <div class="clock-area">
+        <div id="clock">--:--</div>
+        <div id="dateStr"></div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="today" onclick="switchTab('today')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><span>Сьогодні</span></button>
+    <button class="tab-btn" data-tab="week" onclick="switchTab('week')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M17 14h-6M13 18H7M7 14h.01M17 18h.01"/></svg><span>Тиждень</span></button>
+    <button class="tab-btn" data-tab="all" onclick="switchTab('all')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7M14 9h7M14 15h7M14 20h7"/></svg><span>Всі</span></button>
+    <button class="tab-btn" data-tab="subjects" onclick="switchTab('subjects')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span>Предмети</span></button>
+    <button class="tab-btn" data-tab="calendar" onclick="switchTab('calendar')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg><span>Календар</span></button>
+    <button class="tab-btn" data-tab="lectures" onclick="switchTab('lectures')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>Лекції</span></button>
+    <button class="tab-btn" data-tab="edit" onclick="switchTab('edit')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg><span>Редактор</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></svg><span>Нотатки</span></button>
+    <button class="tab-btn" data-tab="health" onclick="switchTab('health')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg><span>Здоров'я</span></button>
+    <button class="tab-btn" data-tab="help" onclick="switchTab('help')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg><span>Довідка</span></button>
+    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>Налаш.</span></button>
+  </div>
+</div>
+
+<div class="content">
+  <div id="tab-today"></div>
+  <div id="tab-week" class="hidden"></div>
+  <div id="tab-all" class="hidden"></div>
+  <div id="tab-subjects" class="hidden"></div>
+  <div id="tab-calendar" class="hidden"></div>
+  <div id="tab-lectures" class="hidden"></div>
+  <div id="tab-edit" class="hidden"></div>
+  <div id="tab-notes" class="hidden"></div>
+  <div id="tab-health" class="hidden"></div>
+  <div id="tab-help" class="hidden"></div>
+  <div id="tab-settings" class="hidden"></div>
+</div>
+
+<div class="side-foot" id="side-foot"><div class="sf-who"><div class="sf-av" id="sf-av">Т</div><span id="sf-who-name"></span></div><button class="sf-b" onclick="logoutAccount()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Вийти з акаунту</button></div>
+<nav class="mnav" id="mnav" aria-label="Навігація"></nav>
+<div class="msheet-bg" id="msheet-bg" onclick="closeMsheet()"></div>
+<div class="msheet" id="msheet" role="dialog" aria-label="Розділи"><div class="msheet-h"></div><div class="msheet-g" id="msheet-g"></div></div>
+<div class="viewpop" id="viewpop" role="dialog" aria-label="Вигляд"></div>
+
+<!-- SLOT MODAL -->
+<div class="overlay hidden" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="mtitle">Нова пара</div>
+    <div class="fw"><div class="fl">Предмет</div><select class="fsel" id="f-subj"></select></div>
+    <div class="fw"><div class="fl">Шаблон часу</div><select class="fsel" id="f-period" onchange="if(this.value!=='custom')applyPeriodToSlot()"><option value="custom">⏱️ Нестандартний час</option></select></div>
+    <div class="fw"><div class="fl">Час початку</div><input class="fi" id="f-time" type="time" value="09:00"></div>
+    <div class="fw"><div class="fl">Тривалість (хв)</div><input class="fi" id="f-dur" type="number" value="80" min="15" max="300"></div>
+    <div class="fw"><label style="display:flex;gap:8px;align-items:center;color:var(--text2);font-size:12px"><input id="f-oneoff" type="checkbox" onchange="document.getElementById('f-oneoff-date').disabled=!this.checked"> Одноразова пара</label><input class="fi" id="f-oneoff-date" type="date" disabled style="margin-top:7px"></div>
+    <div class="fw"><div class="fl">Тип</div>
+      <select class="fsel" id="f-type">
+        <option value="lecture">📖 Лекція</option>
+        <option value="practice">✏️ Практика</option>
+        <option value="seminar">💬 Семінар</option>
+        <option value="lab">🔬 Лабораторна</option>
+        <option value="other">📌 Інше</option>
+      </select>
+    </div>
+    <div class="mbtns">
+      <button class="mbdel hidden" id="btn-del" onclick="deleteSlot()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
+      <button class="mbcancel" onclick="closeModal()">Скасувати</button>
+      <button class="mbsave" onclick="saveSlot()">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECURITY MODAL -->
+<div class="overlay hidden" id="security-modal-overlay" onclick="if(event.target===this)closePasswordChange()">
+  <div class="modal"><div class="mhandle"></div><div class="mtitle">Змінити пароль</div>
+    <div class="fw"><div class="fl">Поточний пароль</div><input class="fi" id="pw-current" type="password" autocomplete="current-password"></div>
+    <div class="fw"><div class="fl">Новий пароль</div><input class="fi" id="pw-new" type="password" autocomplete="new-password"></div>
+    <div class="fw"><div class="fl">Повтори новий пароль</div><input class="fi" id="pw-confirm" type="password" autocomplete="new-password"></div>
+    <div class="lock-err" id="pw-err"></div><div class="mbtns"><button class="mbcancel" onclick="closePasswordChange()">Скасувати</button><button class="mbsave" id="pw-save" onclick="submitPasswordChange()">Змінити пароль</button></div>
+  </div>
+</div>
+
+<!-- SUBJECT MODAL -->
+<div class="overlay hidden" id="subj-modal-overlay" onclick="if(event.target===this)closeSubjModal()">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="subj-mtitle">Новий предмет</div>
+    <div class="fw"><div class="fl">Назва предмету</div><input class="fi" id="sf-name" placeholder="Вища математика"></div>
+    <div class="fw"><div class="fl">Викладач</div><input class="fi" id="sf-teacher" placeholder="Іванов І.І."></div>
+    <div class="fw"><div class="fl">Посилання на конференцію</div><input class="fi" id="sf-link" type="url" placeholder="https://meet.google.com/..."></div>
+    <div class="fw"><div class="fl">Google Клас</div><input class="fi" id="sf-gc" type="url" placeholder="https://classroom.google.com/..."></div>
+    <div class="fw"><div class="fl">Колір</div><div class="color-picker" id="color-picker"></div></div>
+    <div class="mbtns">
+      <button class="mbdel hidden" id="subj-btn-del" onclick="deleteSubject()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
+      <button class="mbcancel" onclick="closeSubjModal()">Скасувати</button>
+      <button class="mbsave" onclick="saveSubject()">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTES MODAL -->
+<div class="overlay hidden" id="notes-modal-overlay" onclick="if(event.target===this)closeNotesModal()">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="notes-mtitle">Нова нотатка</div>
+    <div class="fw"><div class="fl">Текст</div><textarea class="fi" id="nf-text" rows="3" placeholder="Що потрібно зробити..." style="resize:vertical;font-family:var(--font)"></textarea></div>
+    <div class="fw"><div class="fl">Дедлайн (необов'язково)</div><input class="fi" id="nf-deadline" type="datetime-local"></div>
+    <div class="fw"><div class="fl">Файли</div><input class="fi" id="nf-files" type="file" multiple accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"><div id="nf-attachments" style="font-size:11px;color:var(--text3);margin-top:6px"></div></div>
+    <div class="mbtns">
+      <button class="mbdel hidden" id="notes-btn-del" onclick="deleteNote()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
+      <button class="mbcancel" onclick="closeNotesModal()">Скасувати</button>
+      <button class="mbsave" onclick="saveNote()">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/sync-core.js"></script>
+<script src="js/sync-client.js"></script>
+<script src="js/holidays.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/bento.js"></script>
+<script src="js/palette.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/study.js"></script>
+<script src="js/data.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+V6 (quality, функції заморожені)
+
+Безпека
+- admin.js: list-sessions перевіряє canManageTarget; email змінюється й стає підтвердженим тільки після введення коду (старий індекс лишається до цього).
+- auth.js: блокування входу по ключу «логін + IP».
+- ai-chat.js + js/app.js: небезпечні дії ІІ виконуються лише з одноразовим серверним токеном (10 хв), аргументи беруться з сервера.
+- session.js: список сесій оновлюється атомарно (без втрати паралельно створеної сесії). ai-core.js: ширші приватні діапазони IP (SSRF).
+- ts-test/security-test.js: +23 перевірки (163 PASS).
+- Другий прохід по безпеці: атомарне закріплення email (account-email.js), створення акаунта через onlyIfNew (register.js: два однакові логіни не перезапишуть один одного), код скидання/реєстрації не анулюється чужими запитами (запис після лімітів), скидання пароля перевіряє, що пошта досі належить акаунту, ліміти спроб коду без прив'язки до IP (register, reset, verify-login, account-email), заборона бану власного IP, ai-set-user перевіряє права. Тестів 175.
+- Знайдено при перевірці всього сайту: у index.html був дубль id="sf-name" (підпис у бічній панелі й поле назви предмету), через що збереження/редагування предмету падало на десктопі; підпис тепер id="sf-who-name". Ярлики manifest (?tab=today / ?tab=week) тепер справді відкривають вкладку. Видалено мертву функцію scheduled-notifications.js (не підключена і не працювала б без заголовка секрету).
+- Третій прохід: власна кольорова тема (theme=custom + customColor) не синхронізувалась і на сервері скидалась у синю; тепер 'customColor' у js/sync-core.js (CFG_KEYS) і 'custom' + перевірка #rrggbb у save-schedule.js. admin.html перевірено на XSS (esc + реєстр onclick), нових проблем немає.
+
+Вигляд
+- Кнопка ІІ над нижньою панеллю, запас знизу, єдині радіус/відступи карток, головний екран за замовчуванням: «Наступна пара» + розклад.
+- Додано icon-192.png, icon-512.png. Кеш sw.js: ts-daily-v6.0.2-refresh22.
+
+Чистка
+- Видалено дублікати з DELETE-LIST.txt (корневі lib/, security-test.js, ts-test/netlify і копії функцій, старі V5-нотатки та архів).
+
+REFRESH 2.0 (WIP, не для заливки без перевірки на Deploy Preview)
+
+Додано
+- Синхронізація по окремих елементах: js/sync-core.js (спільне ядро для браузера і сервера),
+  js/sync-client.js, серверне злиття в netlify/functions/save-schedule.js
+  (через netlify/functions/lib/sync-merge.js). Тести: ts-test/sync-core-test.js (кілька пристроїв).
+- Свята з canvas-ефектами: js/holidays.js, 16 свят.
+- Розбиття index.html на css/ (app, redesign, anim) і js/ (app, ui, bento, palette, intro, icons, study, data, ...).
+
+Виправлено
+- site-check.js: обробники (onclick тощо) тепер збираються і з index.html, і з шаблонів у js/*.js
+  (охват 41 -> 127).
+- ts-test/security-test.js: клієнтські перевірки шукають у index.html + js/*.js; додано перевірку,
+  що кожен js/ і css/ з index.html існує й є в precache sw.js; запускається sync-core-test.
+
+- index.html: шляхи до css/ і js/ тепер відносні (css/app.css, js/app.js), щоб сторінка відкривалась і напряму з файлу
+  (file://, content://) на телефоні; з абсолютними /css/... вона відкривалась без стилів і скриптів.
+
+Перевірено
+- security-test: 140 PASS, 0 FAIL (2 WARN: немає icon-192.png, icon-512.png в архіві).
+- Chromium headless: index.html без помилок JS, 11 вкладок, 16 свят відпрацьовують.
+
+Не перевірено
+- Вхід, push, реальна синхронізація двох пристроїв (потрібен Netlify Deploy Preview).
+- Збірка функцій Netlify з require('../../../js/sync-core.js').
