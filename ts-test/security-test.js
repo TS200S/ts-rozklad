@@ -147,6 +147,25 @@ for (const ref of localRefs) {
   ok('v6c:index-no-duplicate-ids', dup.length === 0, dup.join(','));
 }
 
+// 6g. same-origin: Deploy Preview / свій домен
+{
+  const Module = require('module'); const origLoad = Module._load;
+  Module._load = function (req, ...rest) { return req === '@netlify/blobs' ? { getStore() { throw new Error('stub'); } } : origLoad.call(this, req, ...rest); };
+  let sec = {};
+  try { sec = require(path.join(root, 'netlify/functions/lib/security.js')); } finally { Module._load = origLoad; }
+  const saved = { URL: process.env.URL, P: process.env.DEPLOY_PRIME_URL };
+  process.env.URL = 'https://ts-daily.netlify.app'; delete process.env.DEPLOY_PRIME_URL;
+  const req = (origin, host) => ({ headers: { origin, host } });
+  ok('origin:preview-same-host-allowed', sec.isSameOriginRequest(req('https://deploy-preview-1--ts-daily.netlify.app', 'deploy-preview-1--ts-daily.netlify.app')) === true);
+  ok('origin:custom-domain-allowed', sec.isSameOriginRequest(req('https://rozklad.example.com', 'rozklad.example.com')) === true);
+  ok('origin:main-url-allowed', sec.isSameOriginRequest(req('https://ts-daily.netlify.app', 'ts-daily.netlify.app')) === true);
+  ok('origin:foreign-site-blocked', sec.isSameOriginRequest(req('https://evil.example.com', 'ts-daily.netlify.app')) === false);
+  ok('origin:suffix-trick-blocked', sec.isSameOriginRequest(req('https://ts-daily.netlify.app.evil.com', 'ts-daily.netlify.app')) === false);
+  ok('origin:no-origin-allowed', sec.isSameOriginRequest({ headers: { host: 'ts-daily.netlify.app' } }) === true);
+  if (saved.URL === undefined) delete process.env.URL; else process.env.URL = saved.URL;
+  if (saved.P !== undefined) process.env.DEPLOY_PRIME_URL = saved.P;
+}
+
 // 7. Info
 const sched = (toml.match(/schedule\s*=/g) || []).length;
 console.log(`INFO scheduled functions: ${sched}`);
