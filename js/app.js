@@ -1919,7 +1919,7 @@ async function sendAiChat(override){
     if(!r.ok){aiChatHistory.push({role:'assistant',content:d.error||'Сталася помилка, спробуй ще раз.'});}
     else{
       if(d.needsConfirm){aiPendingActions=(d.pending||[]).map(p=>({action:p.action,summary:p.summary||'Підтвердити дію?'}));}
-      else aiChatHistory.push({role:'assistant',content:(d.reply||'…')+(d.fallback?`\n\n_⚙️ Відповіла резервна модель: ${d.fallback.to}_`:''),truncated:!!d.truncated});
+      else aiChatHistory.push({role:'assistant',content:(d.reply||'…')+(d.fallback?`\n\n_⚙️ Відповіла резервна модель: ${String(d.fallback.to).replace(/^(groq|cloudflare|openrouter):/,'')}${d.fallback.reason?' · '+d.fallback.reason:''}${d.fallback.limited?' · без доступу до твоїх даних':''}_`:''),truncated:!!d.truncated});
       if(d.dataChanged)await pullFromServer();
       if(d.quotesChanged)loadQuotes(true);
       if(d.fileUpload&&files.length){
