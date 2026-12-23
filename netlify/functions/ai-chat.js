@@ -332,7 +332,7 @@ function groqErrorReply(err) {
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method Not Allowed' };
   if (!isSameOriginRequest(event)) return J(403, { error: 'Недозволене походження запиту' });
-  if (!process.env.GROQ_API_KEY) return J(503, { error: 'ІІ-чат ще не налаштовано на сервері (немає GROQ_API_KEY)' });
+  if (!core.anyProviderReady()) return J(503, { error: 'ІІ-чат ще не налаштовано на сервері (немає ключів: GROQ_API_KEY / CLOUDFLARE_API_TOKEN)' });
   const startedAt = Date.now();
   try {
     const s = store();
@@ -440,18 +440,26 @@ exports.handler = async (event) => {
     const tools = buildTools(cfg, acc);
     const toolsUsed = [];
     let tokens = 0, finalText = '', finish = 'stop', pending = [];
-    let chain = acc.models.slice(); let modelUsed = chain[0]; let triedAll = [];
+    let chain = acc.models.slice(); let modelUsed = chain[0]; let triedAll = []; let limitedUsed = false;
 
     try {
       for (let round = 0; round <= cfg.maxToolRounds; round++) {
         const budgetLeft = cfg.timeBudgetSec * 1000 - (Date.now() - startedAt);
         const allowTools = round < cfg.maxToolRounds && budgetLeft > 6000;
+        // one deadline for ALL attempts of this round: the last model gets whatever time is left,
+        // and the final answer is no longer squeezed into a 6 s window after tool calls
+        const deadline = startedAt + Math.min(24500, (cfg.timeBudgetSec + 4) * 1000);
         const res = await core.callGroqChain(chain, {
           messages, tools: allowTools ? tools : undefined, maxTokens: acc.maxTokens,
-          temperature: cfg.temperature, reasoningEffort: cfg.reasoningEffort, timeoutMs: Math.max(6000, Math.min(24000, budgetLeft + 4000))
-        });
-        const completion = res.completion; triedAll.push(...res.tried);
-        if (res.model !== modelUsed) { modelUsed = res.model; chain = [res.model, ...chain.filter(m => m !== res.model)]; }
+          temperature: cfg.temperature, reasoningEffort: cfg.reasoningEffort
+        }, { deadline, externalContext: cfg.externalContext });
+        const completion = res.completion; triedAll.push(...res.tried); limitedUsed = !!res.limited;
+        if (res.model !== modelUsed) {
+          // only stay on the fallback for the rest of this request if the primary is rate-limited (it would 429 again)
+          const rl = res.tried.some(t => t.model === chain[0] && t.reason === 'rate-limit');
+          modelUsed = res.model;
+          if (rl) chain = [res.model, ...chain.filter(m => m !== res.model)];
+        }
         tokens += Number(completion.usage?.total_tokens || 0);
         const choice = completion.choices?.[0]?.message;
         finish = completion.choices?.[0]?.finish_reason || 'stop';
@@ -474,7 +482,7 @@ exports.handler = async (event) => {
           }
           let result;
           try { result = await execTool(ctx, toolName, args); } catch (e) { console.error('ai tool failed', toolName, e?.code || e?.message); result = 'error: ' + String(e?.message || 'failed').slice(0, 100); }
-          messages.push({ role: 'tool', tool_call_id: tc.id, content: String(result).slice(0, 7000) });
+          messages.push({ role: 'tool', tool_call_id: tc.id, content: String(result).slice(0, 4000) });
         }
         if (pending.length) break; // wait for the human before going further
       }
@@ -492,7 +500,10 @@ exports.handler = async (event) => {
     await core.addUsage(s, sess.userId, tokens).catch(() => {});
     const used = usage.count + 1;
     const state = { ...publicState, usage: { used, limit: acc.dailyLimit, tokens: usage.tokens + tokens } };
-    const common = { model: modelUsed, fallback: modelUsed !== acc.models[0] ? { from: acc.models[0], to: modelUsed } : undefined, guard: guardInfo ? { score: guardInfo.score, error: guardInfo.error } : undefined, dataChanged: ctx.changed.data, quotesChanged: ctx.changed.quotes, fileUpload: ctx.fileUpload || undefined, toolsUsed, state };
+    const fbWhy = triedAll.find(t => t.model === acc.models[0]);
+    const fb = modelUsed !== acc.models[0] ? { from: acc.models[0], to: modelUsed, reason: core.REASON_TEXT[fbWhy?.reason] || undefined, limited: limitedUsed || undefined } : undefined;
+    if (fb) console.log('ai-fallback', JSON.stringify({ from: fb.from, to: fb.to, reason: fbWhy?.reason, limited: !!fb.limited, tried: triedAll }));
+    const common = { model: modelUsed, fallback: fb, guard: guardInfo ? { score: guardInfo.score, error: guardInfo.error } : undefined, dataChanged: ctx.changed.data, quotesChanged: ctx.changed.quotes, fileUpload: ctx.fileUpload || undefined, toolsUsed, state };
 
     if (pending.length) {
       return J(200, { reply: pending.map(p => p.summary).join('\n'), needsConfirm: true, pending, ...common });

@@ -15,6 +15,10 @@ const check = (id, label, status, detail) => ({ id, label, status, detail });
 async function aiChecks(s, sess, checks, deep) {
   const hasKey = !!process.env.GROQ_API_KEY;
   checks.push(check('ai-key', 'GROQ_API_KEY', hasKey ? 'PASS' : 'FAIL', hasKey ? 'Ключ налаштований (значення не показується).' : 'Відсутній — ІІ не працюватиме.'));
+  for (const [env, label, note] of [['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'запасний провайдер Cloudflare вимкнено'], ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID', 'без нього Cloudflare не працює'], ['OPENROUTER_API_KEY', 'OPENROUTER_API_KEY (необовʼязково)', 'OpenRouter вимкнено']]) {
+    const ok = !!process.env[env];
+    checks.push(check('ai-key-' + env.toLowerCase(), label, ok ? 'PASS' : 'WARN', ok ? 'Налаштований (значення не показується).' : 'Не задано — ' + note + '.'));
+  }
   const cfg = await core.getConfig(s, { fresh: true });
   checks.push(check('ai-enabled', 'ІІ увімкнено глобально', cfg.enabled ? 'PASS' : 'WARN', cfg.enabled ? `Модель: ${cfg.model}` : 'ІІ вимкнено в налаштуваннях адмінки.'));
   checks.push(check('ai-tokens', 'Довжина відповіді (max tokens)', cfg.maxTokens > 4000 ? 'WARN' : 'PASS', `${cfg.maxTokens} токенів. На безкоштовному Groq (gpt-oss-120b) діє ліміт ~8000 токенів/хв на весь запит+відповідь: великі значення можуть давати помилку 413/429. Контекст моделі — 131 072, макс. відповідь — 65 536.`));
@@ -48,8 +52,8 @@ async function aiChecks(s, sess, checks, deep) {
   }
   // every model in the fallback chain (deep only: one tiny call each)
   if (deep) {
-    const chain = [...new Set([cfg.model, ...cfg.fallbackModels, cfg.reportModel])];
-    for (const m of chain.slice(1)) {
+    const chain = [...new Set([cfg.model, ...(cfg.externalModels || []), ...cfg.fallbackModels, cfg.reportModel])];
+    for (const m of chain.slice(1).filter(x => core.providerReady(x))) {
       const t1 = Date.now();
       try { await core.callGroq({ model: m, messages: [{ role: 'user', content: 'ок?' }], maxTokens: 40, temperature: 0, reasoningEffort: 'low', timeoutMs: 12000 }); checks.push(check('ai-model-' + m, `Резервна/звітна модель ${m}`, 'PASS', `Відповідає за ${Date.now() - t1} мс.`)); }
       catch (err) { checks.push(check('ai-model-' + m, `Резервна/звітна модель ${m}`, 'FAIL', `HTTP ${err.status || '?'}: ${String(err.detail || err.message).slice(0, 160)} — перевір назву в налаштуваннях.`)); }
