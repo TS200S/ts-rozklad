@@ -9,6 +9,32 @@ const { atomicUpdateJSON } = require('./store');
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
+// ---------------------------------------------------------------- providers
+// A model id is either a plain Groq id ("openai/gpt-oss-120b") or "provider:model",
+// e.g. "cloudflare:@cf/openai/gpt-oss-120b". Adding a provider = one entry here + one env var.
+// trusted:false providers (free tiers that may log/train) only ever get a minimal prompt, no tools.
+const PROVIDERS = {
+  groq: { trusted: true, url: () => GROQ_URL, key: () => process.env.GROQ_API_KEY },
+  cloudflare: {
+    trusted: true, // Workers AI: zero data retention, no training on customer content (per Cloudflare docs)
+    url: () => process.env.CLOUDFLARE_ACCOUNT_ID
+      ? `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID)}/ai/v1/chat/completions` : null,
+    key: () => process.env.CLOUDFLARE_API_TOKEN
+  },
+  openrouter: {
+    trusted: false,
+    url: () => 'https://openrouter.ai/api/v1/chat/completions',
+    key: () => process.env.OPENROUTER_API_KEY,
+    headers: { 'X-Title': 'TS_Daily' }
+  }
+};
+function parseModel(spec) {
+  const m = /^(groq|cloudflare|openrouter):(.+)$/.exec(String(spec));
+  return m ? { provider: m[1], id: m[2] } : { provider: 'groq', id: String(spec) };
+}
+function providerReady(spec) { const p = PROVIDERS[parseModel(spec).provider]; return !!(p && p.key() && p.url()); }
+function anyProviderReady() { return Object.keys(PROVIDERS).some(k => PROVIDERS[k].key() && PROVIDERS[k].url()); }
+
 // ---------------------------------------------------------------- config
 const DEFAULT_CONFIG = {
   enabled: true,
@@ -29,7 +55,9 @@ const DEFAULT_CONFIG = {
   globalPerMinute: 25,
   disabledMessage: 'ІІ тимчасово вимкнено адміністратором.',
   // multi-model routing
-  fallbackModels: ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b'], // tried in order if the primary fails (429/5xx/unknown model/timeout)
+  fallbackModels: ['openai/gpt-oss-20b'], // last-resort Groq model (own rate-limit bucket, but weaker)
+  externalModels: ['cloudflare:@cf/openai/gpt-oss-120b'], // other providers, tried BEFORE the weaker Groq model; ids look like provider:model
+  externalContext: 'minimal',  // for untrusted providers only: minimal = no tools/user data, full = same prompt as Groq
   reportModel: 'openai/gpt-oss-20b',                           // writes admin security reports
   // security "shield": a classifier checks every user message before the main model sees it
   guardEnabled: true,
@@ -39,7 +67,7 @@ const DEFAULT_CONFIG = {
   guardFailOpen: true,       // if the guard itself errors, let the message through
   guardAutoBlockStrikes: 5   // flagged messages within 24h before the user's AI access is switched off (0 = never)
 };
-const MODEL_RE = /^[A-Za-z0-9._\/:-]{2,80}$/;
+const MODEL_RE = /^[A-Za-z0-9._\/:@-]{2,100}$/;
 
 const LIMITS = {
   maxTokens: [200, 16000], temperature: [0, 1.5], historyMessages: [0, 30], maxToolRounds: [0, 8],
@@ -64,6 +92,11 @@ function sanitizeConfig(input, base = DEFAULT_CONFIG) {
     const raw = Array.isArray(c.fallbackModels) ? c.fallbackModels : String(c.fallbackModels).split(/[\s,;]+/);
     out.fallbackModels = [...new Set(raw.map(x => String(x).trim()).filter(x => MODEL_RE.test(x)))].slice(0, 5);
   }
+  if (c.externalModels !== undefined) {
+    const raw = Array.isArray(c.externalModels) ? c.externalModels : String(c.externalModels).split(/[\s,;]+/);
+    out.externalModels = [...new Set(raw.map(x => String(x).trim()).filter(x => MODEL_RE.test(x)))].slice(0, 4);
+  }
+  if (c.externalContext !== undefined && ['minimal', 'full'].includes(c.externalContext)) out.externalContext = c.externalContext;
   if (c.guardMode !== undefined && ['block', 'log'].includes(c.guardMode)) out.guardMode = c.guardMode;
   if (c.reasoningEffort !== undefined && EFFORTS.includes(c.reasoningEffort)) out.reasoningEffort = c.reasoningEffort;
   if (c.disabledMessage !== undefined) out.disabledMessage = String(c.disabledMessage).slice(0, 300) || DEFAULT_CONFIG.disabledMessage;
@@ -122,7 +155,7 @@ function effectiveAccess(cfg, access) {
     windowMinutes: cfg.userWindowMinutes,
     maxTokens: a.maxTokens ?? cfg.maxTokens,
     model: a.model || cfg.model,
-    models: [...new Set([a.model || cfg.model, cfg.model, ...(cfg.fallbackModels || [])])]
+    models: [...new Set([a.model || cfg.model, cfg.model, ...(cfg.externalModels || []), ...(cfg.fallbackModels || [])])]
   };
 }
 
@@ -141,32 +174,52 @@ async function addUsage(s, userId, tokens = 0, day = kyivDayKey()) {
 }
 async function resetUsage(s, userId, day = kyivDayKey()) { await s.delete(`ai-usage:${userId}:${day}`).catch(() => {}); }
 
-// ---------------------------------------------------------------- Groq
-async function callGroq({ model, messages, tools, maxTokens, temperature, reasoningEffort, timeoutMs = 20000 }) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeoutMs);
-  try {
-    const body = { model, messages, temperature, max_tokens: maxTokens };
-    if (tools && tools.length) { body.tools = tools; body.tool_choice = 'auto'; }
-    if (reasoningEffort && /gpt-oss/.test(model)) body.reasoning_effort = reasoningEffort;
-    const r = await fetch(GROQ_URL, {
-      method: 'POST', signal: ctl.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-      body: JSON.stringify(body)
-    });
-    if (!r.ok) {
-      const detail = await r.text().catch(() => '');
-      const err = new Error('GROQ_ERROR'); err.status = r.status; err.detail = detail.slice(0, 400);
-      err.retryAfter = Number(r.headers.get('retry-after') || 0) || undefined;
-      throw err;
+// ---------------------------------------------------------------- LLM call (any provider)
+function fixToolCalls(completion) {
+  // some OpenAI-compatible providers return tool-call arguments as an object, not a JSON string
+  for (const ch of completion?.choices || []) {
+    for (const tc of ch?.message?.tool_calls || []) {
+      if (tc?.function && typeof tc.function.arguments !== 'string') tc.function.arguments = JSON.stringify(tc.function.arguments ?? {});
     }
-    return await r.json();
-  } catch (e) {
-    if (e.name === 'AbortError') { const err = new Error('GROQ_TIMEOUT'); err.status = 'TIMEOUT'; throw err; }
-    throw e;
-  } finally { clearTimeout(timer); }
+  }
+  return completion;
 }
-
+async function callGroq({ model, messages, tools, maxTokens, temperature, reasoningEffort, timeoutMs = 20000 }) {
+  const { provider, id } = parseModel(model);
+  const P = PROVIDERS[provider];
+  const url = P && P.url(), key = P && P.key();
+  if (!url || !key) { const err = new Error('NO_KEY'); err.status = 'NOKEY'; err.provider = provider; throw err; }
+  const send = async (withEffort) => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const body = { model: id, messages, temperature, max_tokens: maxTokens };
+      if (tools && tools.length) { body.tools = tools; body.tool_choice = 'auto'; }
+      if (withEffort && reasoningEffort && /gpt-oss/.test(id)) body.reasoning_effort = reasoningEffort;
+      const r = await fetch(url, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, ...(P.headers || {}) },
+        body: JSON.stringify(body)
+      });
+      if (!r.ok) {
+        const detail = await r.text().catch(() => '');
+        const err = new Error('GROQ_ERROR'); err.status = r.status; err.detail = detail.slice(0, 400); err.provider = provider;
+        err.retryAfter = Number(r.headers.get('retry-after') || 0) || undefined;
+        throw err;
+      }
+      return fixToolCalls(await r.json());
+    } catch (e) {
+      if (e.name === 'AbortError') { const err = new Error('GROQ_TIMEOUT'); err.status = 'TIMEOUT'; err.provider = provider; throw err; }
+      throw e;
+    } finally { clearTimeout(timer); }
+  };
+  try { return await send(true); }
+  catch (e) {
+    // a provider that rejects reasoning_effort: retry once without it
+    if (e.status === 400 && reasoningEffort && /reasoning|effort/i.test(e.detail || '')) return send(false);
+    throw e;
+  }
+}
 
 // ---------------------------------------------------------------- multi-model fallback
 const FALLBACK_STATUS = new Set([404, 408, 429, 500, 502, 503, 504, 'TIMEOUT']);
@@ -175,19 +228,83 @@ function canFallback(err) {
   // unknown/decommissioned model or a model that cannot do tool calling
   return err.status === 400 && /model|tool|function|decommission/i.test(err.detail || '');
 }
-// Tries each model in order. Returns { completion, model, tried:[{model,status}] }.
-async function callGroqChain(models, params) {
+// Why did a call fail? (shown to the admin in logs and to the user next to a fallback answer)
+function failReason(err) {
+  const s = err && err.status, d = String((err && err.detail) || '');
+  if (s === 429) return 'rate-limit';
+  if (s === 'TIMEOUT' || s === 408) return 'timeout';
+  if (s === 404) return 'model-missing';
+  if (s === 400 && /tool|function/i.test(d)) return 'tool-error';
+  if (s === 400 && /model|decommission/i.test(d)) return 'model-missing';
+  if (s === 'NOKEY') return 'no-key';
+  if (typeof s === 'number' && s >= 500) return 'provider-error';
+  return 'other';
+}
+const REASON_TEXT = {
+  'rate-limit': 'ліміт запитів основної моделі',
+  'timeout': 'основна модель відповідала надто довго',
+  'tool-error': 'збій виклику інструмента',
+  'provider-error': 'збій у провайдера',
+  'model-missing': 'модель недоступна'
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// A short pause + one retry on the SAME model is better than dropping to a weaker one.
+function retryWait(err, reason) {
+  if (reason === 'rate-limit') { const ra = Number(err.retryAfter) || 1.2; return ra <= 3 ? Math.ceil(ra * 1000) + 150 : 0; }
+  if (reason === 'tool-error') return 300;
+  if (reason === 'provider-error') return 700;
+  return 0;
+}
+function textOf(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.filter(p => p && p.type === 'text').map(p => p.text || '').join('\n');
+  return '';
+}
+// For providers that are NOT trusted with user data: no schedule/notes/files, no tools.
+function minimalMessages(messages) {
+  const sys = { role: 'system', content: 'Ти — помічник учня у застосунку TS_Daily. Відповідай українською, коротко й по суті. Ти не маєш доступу до розкладу, нотаток чи файлів користувача; якщо питають про них — чесно скажи про це.' };
+  const rest = (messages || [])
+    .filter(m => m && (m.role === 'user' || m.role === 'assistant') && !m.tool_calls)
+    .map(m => ({ role: m.role, content: textOf(m.content).slice(0, 2000) }))
+    .filter(m => m.content)
+    .slice(-6);
+  return [sys, ...rest];
+}
+// Tries each model in order. Returns { completion, model, tried:[{model,status,reason}], limited }.
+// opts: { deadline (ms timestamp, shared by all attempts), externalContext: 'minimal'|'full' }
+async function callGroqChain(models, params, opts = {}) {
   const tried = [];
-  let lastErr;
-  for (const model of models) {
-    try {
-      const completion = await callGroq({ ...params, model });
-      return { completion, model, tried };
-    } catch (err) {
-      lastErr = err; tried.push({ model, status: err.status || 'ERR' });
-      if (!canFallback(err)) break;
+  const deadline = opts.deadline || (Date.now() + (params.timeoutMs || 20000));
+  const list = (models || []).filter(m => providerReady(m));
+  let lastErr = null;
+  outer:
+  for (let i = 0; i < list.length; i++) {
+    const model = list[i], last = i === list.length - 1;
+    const limited = !PROVIDERS[parseModel(model).provider].trusted && opts.externalContext !== 'full';
+    const p = limited ? { ...params, tools: undefined, messages: minimalMessages(params.messages) } : params;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining < 2500) {
+        tried.push({ model, status: 'NO_TIME', reason: 'timeout' });
+        lastErr = lastErr || Object.assign(new Error('GROQ_TIMEOUT'), { status: 'TIMEOUT' });
+        break outer;
+      }
+      // leave time for the next model: a non-last model may use ~65% of what is left
+      const t = last ? remaining : Math.max(4000, Math.round(remaining * 0.65));
+      try {
+        const completion = await callGroq({ ...p, model, timeoutMs: Math.min(t, remaining) });
+        return { completion, model, tried, limited };
+      } catch (err) {
+        lastErr = err; const reason = failReason(err);
+        tried.push({ model, status: err.status || 'ERR', reason });
+        const wait = retryWait(err, reason);
+        if (attempt === 0 && wait > 0 && deadline - Date.now() > wait + 5000) { await sleep(wait); continue; }
+        break;
+      }
     }
+    if (!lastErr || !canFallback(lastErr)) break;
   }
+  if (!lastErr) lastErr = Object.assign(new Error('NO_PROVIDER'), { status: 'NOKEY' });
   lastErr.tried = tried;
   throw lastErr;
 }
@@ -410,6 +527,6 @@ module.exports = {
   GROQ_URL, DEFAULT_CONFIG, sanitizeConfig, getConfig, setConfig,
   sanitizeAccess, getAccess, effectiveAccess,
   kyivDayKey, getUsage, addUsage, resetUsage,
-  callGroq, callGroqChain, guardCheck, parseGuardOutput, recordIncident, recentIncidents, webSearch, fetchText, htmlToText, parseDuckDuckGo, assertPublicUrl, isPrivateIp,
+  callGroq, callGroqChain, providerReady, anyProviderReady, parseModel, failReason, REASON_TEXT, guardCheck, parseGuardOutput, recordIncident, recentIncidents, webSearch, fetchText, htmlToText, parseDuckDuckGo, assertPublicUrl, isPrivateIp,
   GLOBAL_QUOTES_KEY, cleanQuote, addQuotes, getQuotes, deleteQuote
 };
