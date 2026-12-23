@@ -333,6 +333,7 @@ async function renderAiAdmin(){
     <datalist id="aiModels">${AI_KNOWN_MODELS.map(m=>`<option value="${m}">`).join('')}</datalist>
     <h3 style="font-size:13px;margin:14px 0 8px">🔀 Моделі: запасні та ролі</h3>
     <div class="cfg-grid">
+      <div class="field"><label>Інші провайдери (до слабкої запасної; формат провайдер:модель, через кому)</label><input id="aic-externalModels" value="${esc((cfg.externalModels||[]).join(', '))}"><div class="small">Напр. cloudflare:@cf/openai/gpt-oss-120b. Потрібні ключі в Netlify: CLOUDFLARE_API_TOKEN і CLOUDFLARE_ACCOUNT_ID (OpenRouter: OPENROUTER_API_KEY).</div></div>
       <div class="field"><label>Запасні моделі (по порядку, через кому)</label><input id="aic-fallbackModels" list="aiModels" value="${esc((cfg.fallbackModels||[]).join(', '))}"><div class="small">Якщо основна дала 429/помилку/таймаут — запит автоматично йде на наступну. Ліміти Groq окремі для кожної моделі.</div></div>
       <div class="field"><label>Модель звітів для адміна</label><input id="aic-reportModel" list="aiModels" value="${esc(cfg.reportModel)}"><div class="small">Пише текстові звіти про безпеку й використання</div></div>
     </div>
@@ -367,7 +368,7 @@ async function aiCollectConfig(){
   AI_BOOL_FIELDS.forEach(([k])=>cfg[k]=document.getElementById('aic-'+k).checked);
   AI_NUM_FIELDS.forEach(([k])=>cfg[k]=Number(document.getElementById('aic-'+k).value));
   cfg.model=document.getElementById('aic-model').value.trim();
-  cfg.fallbackModels=document.getElementById('aic-fallbackModels').value;
+  cfg.fallbackModels=document.getElementById('aic-fallbackModels').value;cfg.externalModels=document.getElementById('aic-externalModels').value;
   ['reportModel','guardModel','guardMode'].forEach(k=>cfg[k]=document.getElementById('aic-'+k).value.trim());
   ['guardThreshold','guardAutoBlockStrikes'].forEach(k=>cfg[k]=Number(document.getElementById('aic-'+k).value));
   cfg.reasoningEffort=document.getElementById('aic-reasoningEffort').value;
@@ -381,7 +382,7 @@ async function aiFillDefaults(){
   if(!aiAdminData)return;const dflt=aiAdminData.defaults;
   AI_BOOL_FIELDS.forEach(([k])=>document.getElementById('aic-'+k).checked=!!dflt[k]);
   AI_NUM_FIELDS.forEach(([k])=>document.getElementById('aic-'+k).value=dflt[k]);
-  document.getElementById('aic-model').value=dflt.model;document.getElementById('aic-fallbackModels').value=(dflt.fallbackModels||[]).join(', ');['reportModel','guardModel','guardMode','guardThreshold','guardAutoBlockStrikes'].forEach(k=>document.getElementById('aic-'+k).value=dflt[k]);document.getElementById('aic-reasoningEffort').value=dflt.reasoningEffort;document.getElementById('aic-disabledMessage').value=dflt.disabledMessage;
+  document.getElementById('aic-model').value=dflt.model;document.getElementById('aic-fallbackModels').value=(dflt.fallbackModels||[]).join(', ');document.getElementById('aic-externalModels').value=(dflt.externalModels||[]).join(', ');['reportModel','guardModel','guardMode','guardThreshold','guardAutoBlockStrikes'].forEach(k=>document.getElementById('aic-'+k).value=dflt[k]);document.getElementById('aic-reasoningEffort').value=dflt.reasoningEffort;document.getElementById('aic-disabledMessage').value=dflt.disabledMessage;
 }
 async function aiEditUser(i){
   const u=aiAdminData.users[i],a=u.access||{},e=u.effective;
