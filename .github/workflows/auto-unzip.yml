@@ -1,0 +1,48 @@
+name: Auto Unzip and Update
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачиваем репозиторий
+        uses: actions/checkout@v4
+
+      - name: Распаковываем и обновляем файлы
+        run: |
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Архив не найден"
+            exit 0
+          fi
+
+          7z x "$ZIP_FILE" -o_temp_extract -y
+
+          SUBDIR=$(find _temp_extract -mindepth 1 -maxdepth 1 -type d)
+          FILE_COUNT=$(find _temp_extract -mindepth 1 -maxdepth 1 | wc -l)
+          
+          if [ "$FILE_COUNT" -eq 1 ] && [ -n "$SUBDIR" ]; then
+            cp -rf "$SUBDIR"/* .
+          else
+            cp -rf _temp_extract/* .
+          fi
+
+          rm -rf _temp_extract "$ZIP_FILE" .env
+
+      - name: Сохраняем изменения в GitHub
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add .
+          git commit -m "Обновление проекта из ZIP-архива" || exit 0
+          git push
