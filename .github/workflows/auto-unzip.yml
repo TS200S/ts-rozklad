@@ -28,14 +28,21 @@ jobs:
 
           7z x "$ZIP_FILE" -o_temp_extract -y
 
-          SUBDIR=$(find _temp_extract -mindepth 1 -maxdepth 1 -type d)
-          FILE_COUNT=$(find _temp_extract -mindepth 1 -maxdepth 1 | wc -l)
-          
-          if [ "$FILE_COUNT" -eq 1 ] && [ -n "$SUBDIR" ]; then
-            cp -rf "$SUBDIR"/* .
-          else
-            cp -rf _temp_extract/* .
-          fi
+          # Пробиваемся сквозь любые лишние папки-обертки, пока не дойдем до файлов проекта
+          TARGET_DIR="_temp_extract"
+          while true; do
+            ITEMS=$(find "$TARGET_DIR" -mindepth 1 -maxdepth 1 ! -name '__MACOSX' ! -name '.DS_Store')
+            COUNT=$(echo "$ITEMS" | grep -c .)
+            FIRST_ITEM=$(echo "$ITEMS" | head -n 1)
+            
+            if [ "$COUNT" -eq 1 ] && [ -d "$FIRST_ITEM" ]; then
+              TARGET_DIR="$FIRST_ITEM"
+            else
+              break
+            fi
+          done
+
+          cp -rf "$TARGET_DIR"/. .
 
           rm -rf _temp_extract "$ZIP_FILE" .env
 
