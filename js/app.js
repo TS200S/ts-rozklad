@@ -331,17 +331,18 @@ function renderWeek(){
   const {tot:nm}=now(),di=todayIdx();let h='';
   DAYS.forEach((day,dayI)=>{
     const isT=di===dayI,wknd=isWeekend(dayI);
-    h+=`<div class="dhdr"><div class="ddot ${isT?'t':''}"></div><div class="dname ${isT?'t':''} ${wknd&&!isT?'weekend':''}">${day}${wknd?' 🌴':''}</div></div>`;
+    h+=`<section class="wday${isT?' today':''}${wknd?' wknd':''}"><div class="dhdr"><div class="ddot ${isT?'t':''}"></div><div class="dname ${isT?'t':''} ${wknd&&!isT?'weekend':''}">${day}</div></div>`;
     const slots=[...(schedule[dayI]||[]),...oneOffLessons.filter(x=>{const d=new Date(); const js=dayI<5?dayI+1:dayI===5?6:0; const diff=(js-d.getDay()+7)%7; const dd=new Date(d); dd.setDate(d.getDate()+diff); return x.date===dd.toISOString().slice(0,10);})].sort((a,b)=>t2m(a.time)-t2m(b.time));
     if(!slots.length){h+=`<div style="font-size:12px;color:var(--text4);padding-left:15px;margin-bottom:8px;font-weight:600">${wknd?'Вихідний':'Пар немає'}</div>`;}
     else slots.forEach((sl,i)=>{
       const subj=getSubj(sl.subjId),isDone=isT&&stat(sl,nm)==='done';
-      h+=`<div class="card lcard ${isDone?'done':''}">
+      h+=`<div class="card lcard ${isDone?'done':''}" style="border-left:3px solid ${subj.color}">
         <div class="lnum" style="color:var(--text4)">${i+1}</div>
         <div style="font-size:11px;color:var(--text3);width:42px;flex-shrink:0;font-weight:800;font-family:var(--font-mono)">${m2t(t2m(sl.time))}</div>
         <div class="lmain"><div class="lname">${esc(subj.name)}</div><div class="lmeta">${subj.teacher?esc(subj.teacher)+' · ':''}${typeIcon(sl.type)} ${TYPE_LABELS[sl.type||'other']}</div></div>
         <div class="llinks">${subj.link?`<a href="${esc(subj.link)}" target="_blank" class="lic">${ico('video',15)}</a>`:''}${subj.gclass?`<a href="${esc(subj.gclass)}" target="_blank" class="lic">${ico('cap',15)}</a>`:''}</div></div>`;
     });
+    h+='</section>';
   });
   document.getElementById('tab-week').innerHTML=h;
 }
@@ -464,12 +465,13 @@ function renderCalendar(){
     const jsDate=new Date(year,month,day);
     const jsDay=jsDate.getDay();
     const schedIdx=jsDay===0?6:jsDay-1;
-    const slots=schedule[schedIdx]||[];
+    const dkey=dayKey(jsDate),sdi=effIdx(schedIdx,dkey);
+    const slots=[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===dkey)].sort((p,q)=>t2m(p.time)-t2m(q.time));
     const dayName=DAYS[schedIdx];
     h+=`<div class="cal-detail">
-      <div class="cal-detail-title">${day} ${MONTH_UK[month]} ${year} · ${dayName}${isWeekend(schedIdx)?' 🌴':''}</div>`;
+      <div class="cal-detail-title">${day} ${MONTH_UK[month]} ${year} · ${dayName}</div>`;
     if(!slots.length){
-      h+=`<div class="cal-empty">${isWeekend(schedIdx)?'🌴 Вихідний день':'📭 Пар немає цього дня'}</div>`;
+      h+=`<div class="cal-empty">${isWeekend(schedIdx)?'Вихідний день':'Пар немає цього дня'}</div>`;
     } else {
       slots.forEach(sl=>{
         const subj=getSubj(sl.subjId);
@@ -484,15 +486,15 @@ function renderCalendar(){
       });
     }
     h+=`<div class="cal-export-row">
-      <button class="btn-cal" onclick="exportDayICS(${schedIdx})">⬇️ Зберегти день .ics</button>
-      <button class="btn-b" onclick="exportDayGcal(${schedIdx})">📅 Google Calendar</button>
+      <button class="btn-cal" onclick="exportDayICS(${schedIdx})">${ico('download',15)} Зберегти день .ics</button>
+      <button class="btn-b" onclick="exportDayGcal(${schedIdx})">${ico('calendar',15)} Google Calendar</button>
     </div></div>`;
   } else {
-    h+=`<div class="cal-detail"><div class="cal-empty">👆 Натисни на дату щоб побачити пари</div></div>`;
+    h+=`<div class="cal-detail"><div class="cal-empty">Натисни на дату, щоб побачити пари</div></div>`;
   }
 
   h+=`<div style="margin-top:12px;display:flex;gap:7px;flex-wrap:wrap">
-    <button class="savebtn" onclick="exportAllICS()" style="margin-top:0">⬇️ Весь розклад .ics</button>
+    <button class="savebtn" onclick="exportAllICS()" style="margin-top:0">${ico('download',15)} Весь розклад .ics</button>
   </div></div>`;
   document.getElementById('tab-calendar').innerHTML=h;
 }
@@ -1803,7 +1805,7 @@ function aiParseTables(text){
   return res;
 }
 function aiInline(t){
-  t=esc(t);
+  t=esc(t).replace(/&lt;br\s*\/?&gt;/gi,'<br>'); // моделі пишуть <br> у клітинках таблиць: дозволяємо лише його
   t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
   t=t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
   t=t.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g,'$1<i>$2</i>');
@@ -1838,10 +1840,10 @@ function aiMd(src){
   flushP();flushL();
   return out.replace(/\u0000B(\d+)\u0000/g,(_,n)=>blocks[+n]||'');
 }
-function aiCopy(i){const m=aiChatHistory[i];if(!m)return;try{navigator.clipboard.writeText(m.content);}catch{}}
+function aiCopy(i){const m=aiChatHistory[i];if(!m)return;try{navigator.clipboard.writeText(String(m.content).replace(/<br\s*\/?>/gi,'\n'));}catch{}}
 function aiDownloadCsv(mi,ti){
   const t=aiParseTables(aiChatHistory[mi]?.content||'')[ti];if(!t)return;
-  const csv='﻿'+t.map(r=>r.map(c=>'"'+String(c).replace(/\*\*|`/g,'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const csv='﻿'+t.map(r=>r.map(c=>'"'+String(c).replace(/<br\s*\/?>/gi,' ').replace(/\*\*|`/g,'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='tablytsia-'+dayKey()+(ti?'-'+(ti+1):'')+'.csv';
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }

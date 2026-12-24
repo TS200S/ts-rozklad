@@ -55,11 +55,22 @@ window.semSave=()=>{const g=id=>/^\d{4}-\d{2}-\d{2}$/.test($(id).value)?$(id).va
 BT_REG.study={n:'Успішність / Пропуски',min:[3,2],html:()=>{const rows=subjects.map(s=>({s,S:stats(s.id)})).filter(r=>r.S.items||r.S.ab);
   const V=rows.reduce((n,r)=>n+r.S.v,0),M=rows.reduce((n,r)=>n+r.S.m,0),AB=study.abs.reduce((n,x)=>n+(x.n||1),0);
   return`<h2>Успішність<span>Н-ок: ${AB}</span></h2><div class="bt-big">${M?Math.round(V/M*100)+'<small>%</small>':'—'} <small>${M?V+' з '+M+' балів':'Додай бали в «Предметах»'}</small></div>`+rows.slice(0,5).map(r=>`<div class="bt-it" data-sid="${esc(r.s.id)}" onclick="studyOpen(this.dataset.sid)"><i style="background:${esc(r.s.color)}"></i><span>${esc(r.s.name)}</span><em>${r.S.pct==null?'':r.S.pct+'% · '}Н ${r.S.ab}</em></div>`).join('')}};
-BT_REG.semester={n:'До сесії / канікул',min:[3,2],html:()=>{const S=cfg.semester||{},ds=dleft(S.session),dh=dleft(S.holidays);
+BT_REG.semester={n:'До сесії / канікул',min:[3,2],html:()=>{const S=cfg.semester||{},ds=dleft(S.session),dh=dleft(S.holidays),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   if(ds==null&&dh==null)return`<h2>Семестр</h2><div class="bt-mu">Задай дати сесії та канікул, і тут з’явиться відлік.</div><button class="btn-b" style="margin-top:12px" onclick="semOpen()">Задати дати</button>`;
-  const st=S.start?dleft(S.start):null,end=dleft(S.session||S.holidays),pr=(st!=null&&end!=null&&st-end!==0)?Math.max(0,Math.min(100,Math.round(-st/(end-st)*100))):0;
-  const line=(l,d)=>d==null?'':`<div class="bt-cd"><b style="color:${d<0?'var(--text4)':d<=14?'var(--warn)':'var(--text)'}">${d<0?'позаду':d===0?'сьогодні':d}</b><span>${d>0?pluralUk(d,'день','дні','днів')+' ':''}${l}</span></div>`;
-  return`<h2>Семестр<button class="bt-lnk" onclick="semOpen()">Змінити</button></h2><div class="bt-cds">${line('до сесії',ds)}${line('до канікул',dh)}</div><div class="bt-bar a"><b style="width:${pr}%"></b></div><div class="bt-row"><span>Пройшло <b>${pr}%</b></span></div>`}};
+  const st=S.start?dleft(S.start):null,endD=dh!=null?dh:ds,span=(st!=null&&endD!=null)?(endD-st):0;
+  /* фази: навчання -> сесія -> канікули. Прогрес — по всьому семестру (початок → канікули), а віха «сесія» — позначка на смузі */
+  const done=dh!=null&&dh<=0, inSes=!done&&ds!=null&&ds<=0, phase=done?'Канікули':inSes?'Сесія':'Навчання';
+  const pr=done?100:span>0?cl(Math.round(-st/span*100),0,100):(inSes?100:0);
+  const mark=(span>0&&ds!=null&&dh!=null&&ds>0)?cl(Math.round((ds-st)/span*100),0,100):null;
+  const d=n=>Math.abs(n)+' '+pluralUk(Math.abs(n),'день','дні','днів');
+  const line=(big,lab,tone)=>`<div class="bt-cd"><b style="color:${tone}">${big}</b><span>${lab}</span></div>`;
+  let cds='';
+  if(done)cds=line('Семестр завершено','Гарного відпочинку','var(--success)');
+  else{
+    if(ds!=null)cds+=ds>0?line(ds,pluralUk(ds,'день','дні','днів')+' до сесії',ds<=14?'var(--warn)':'var(--text)'):line('Сесія','йде '+(ds===0?'з сьогодні':d(ds)),'var(--accent2)');
+    if(dh!=null)cds+=line(dh,pluralUk(dh,'день','дні','днів')+' до канікул',dh<=14?'var(--warn)':'var(--text)')
+  }
+  return`<h2>Семестр<span class="bt-ph">${phase}</span></h2><div class="bt-cds">${cds}</div><div class="bt-bar a bt-semb"><b style="width:${pr}%"></b>${mark!=null?`<i class="bt-mark" style="left:${mark}%" title="Початок сесії"></i>`:''}</div><div class="bt-row"><span>Пройшло <b>${pr}%</b></span><button class="bt-lnk" onclick="semOpen()">Змінити</button></div>`}};
 /* ---------- now-tile helpers ---------- */
 window.btNote=id=>{const s=getSubj(id),d=new Date(),dd=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');openAddNote();const f=$('nf-text');f.value=`Конспект: ${s.name} (${dd})\n`;setTimeout(()=>{f.focus();f.setSelectionRange(f.value.length,f.value.length)},80)};
 window.btAsk=id=>{const s=getSubj(id),p=$('ai-chat-panel');if(!p||!p.classList.contains('open'))toggleAiChat();setTimeout(()=>{const i=$('ai-chat-input');if(i){i.value=`Зараз пара «${s.name}». `;i.focus()}},260)};

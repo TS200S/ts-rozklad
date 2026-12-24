@@ -8,14 +8,30 @@ function ctx(){const {tot:nm}=now(),di=todayIdx(),ts=dayKey(),sdi=effIdx(di,ts),
   const slots=[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===ts)].sort((a,b)=>t2m(a.time)-t2m(b.time));
   return{nm,di,sdi,rot,slots,cur:slots.find(s=>stat(s,nm)==='on'),nxt:slots.find(s=>stat(s,nm)==='up'),done:slots.filter(s=>stat(s,nm)==='done'),name:cfg.name||localStorage.getItem('ts_nickname')||'Студенте'}}
 const linkBtns=(s,c1,c2)=>`<div class="btn-row">${s.link?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="${c1}">${ico('video',14)} Увійти</a>`:''}${s.gclass?`<a href="${esc(s.gclass)}" target="_blank" rel="noopener" class="${c2}">${ico('cap',14)} Клас</a>`:''}</div>`;
+/* ---------- day timeline + next-day teaser (v2) ---------- */
+const ACC_DAY=['понеділок','вівторок','середу','четвер','пʼятницю','суботу','неділю'];
+const CHECK_SVG='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CHECK_SM=CHECK_SVG.replace(/26/g,'22');
+function dayStrip(C){const{slots,nm}=C;if(!slots.length)return'';
+  const st=Math.min(...slots.map(s=>t2m(s.time))),en=Math.max(...slots.map(s=>t2m(s.time)+s.duration)),sp=Math.max(1,en-st),pc=m=>clamp((m-st)/sp*100,0,100);
+  const blocks=slots.map(s=>{const a=t2m(s.time),e=a+s.duration,sj=getSubj(s.subjId);return`<i class="ds-b ${stat(s,nm)}" style="left:${pc(a)}%;width:${Math.max(2,pc(e)-pc(a))}%;--c:${sj.color}" title="${esc(sj.name)} · ${m2t(a)}–${m2t(e)}"></i>`}).join('');
+  const mark=nm>=st&&nm<=en?`<u class="ds-now" style="left:${pc(nm)}%"></u>`:'';
+  return`<div class="ds" aria-hidden="true"><div class="ds-t">${blocks}${mark}</div><div class="ds-l"><span>${m2t(st)}</span><span>${m2t(en)}</span></div></div>`}
+function nextDay(C){const base=new Date();
+  for(let k=1;k<=7;k++){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+k),idx=(C.di+k)%7,ts=dayKey(d),sd=effIdx(idx,ts);
+    const sl=[...(schedule[sd]||[]),...oneOffLessons.filter(x=>x.date===ts)].sort((a,b)=>t2m(a.time)-t2m(b.time));
+    if(sl.length)return{sl,label:k===1?'Завтра':k>=7?'Наступного тижня':'У '+ACC_DAY[idx]}}
+  return null}
+function tomorrowHtml(C){const n=nextDay(C);if(!n)return'';const f=n.sl[0],s=getSubj(f.subjId);
+  return`<div class="bt-tm"><span class="k">${n.label}</span><b>${esc(s.name)}</b><span class="mu">з ${m2t(t2m(f.time))} · ${n.sl.length} ${pluralUk(n.sl.length,'пара','пари','пар')}</span></div>`}
 function nowState(C){return C.cur?'on':(C.done.length&&C.nxt)?'break':C.nxt?'next':'idle'}
 function nowHtml(C){const{cur,nxt,slots,nm,name,di,rot,done}=C,st=nowState(C);
   if(st==='on'){const s=getSubj(cur.subjId),a=t2m(cur.time),e=a+cur.duration,pct=clamp(Math.round((nm-a)/cur.duration*100),0,100);
-    return`<span class="bt-live"><i></i>Іде пара</span><div class="bt-h">${esc(s.name)}</div>${s.teacher?`<div class="bt-mu">${ico('user',13)} ${esc(s.teacher)}</div>`:''}<div class="bt-mu">${m2t(a)} — ${m2t(e)} · залишилось <b style="color:var(--success)">${fmtHM(e-nm)}</b></div><div class="bt-bar"><b style="width:${pct}%"></b></div><div class="bt-row"><span>Пройшло <b>${pct}%</b></span><span>Залишилось <b>${100-pct}%</b></span></div>${linkBtns(s,'btn-g','btn-b')}<div class="btn-row" style="margin-top:8px"><button class="btn-g" data-sid="${esc(s.id)}" onclick="btNote(this.dataset.sid)">Швидкий конспект</button><button class="btn-g" data-sid="${esc(s.id)}" onclick="btAsk(this.dataset.sid)">Запитати ІІ</button></div>`}
-  if(st==='break'){const s=getSubj(nxt.subjId);return`<span class="bt-live y"><i></i>Перерва</span><div class="bt-h">Відпочивай, ${esc(name)}!</div><div class="bt-mu">Наступна пара о ${m2t(t2m(nxt.time))} — через <b style="color:var(--warn)">${fmtHM(t2m(nxt.time)-nm)}</b></div><div class="bt-nx">Далі: <b>${esc(s.name)}</b></div>${linkBtns(s,'btn-y','btn-b')}`}
-  if(st==='next'){const s=getSubj(nxt.subjId);return`<span class="bt-live b"><i></i>Наступна пара</span><div class="bt-h">${esc(s.name)}</div>${s.teacher?`<div class="bt-mu">${ico('user',13)} ${esc(s.teacher)}</div>`:''}<div class="bt-mu">Початок о ${m2t(t2m(nxt.time))} · через <b style="color:var(--accent2)">${fmtHM(t2m(nxt.time)-nm)}</b></div>${linkBtns(s,'btn-b','btn-g')}`}
-  if(slots.length)return`<div class="bt-big0">✅</div><div class="bt-h">Всі пари завершено!</div><div class="bt-mu">Гарного відпочинку, ${esc(name)}</div>`;
-  const off=isWeekend(di)&&!rot;return`<div class="bt-big0">${off?'🎉':'📭'}</div><div class="bt-h">${off?'Сьогодні вихідний!':'Сьогодні пар немає'}</div><div class="bt-mu">${off?'Відпочивай':'Можна зайнятися нотатками'}, ${esc(name)}</div>`}
+    return`<span class="bt-live"><i></i>Іде пара</span><div class="bt-h">${esc(s.name)}</div>${s.teacher?`<div class="bt-mu">${ico('user',13)} ${esc(s.teacher)}</div>`:''}<div class="bt-mu">${m2t(a)} — ${m2t(e)} · залишилось <b style="color:var(--success)">${fmtHM(e-nm)}</b></div><div class="bt-bar"><b style="width:${pct}%"></b></div><div class="bt-row"><span>Пройшло <b>${pct}%</b></span><span>Залишилось <b>${100-pct}%</b></span></div><div class="bt-acts">${linkBtns(s,'btn-g','btn-b')}<div class="btn-row" style="margin-top:8px"><button class="btn-g" data-sid="${esc(s.id)}" onclick="btNote(this.dataset.sid)">Швидкий конспект</button><button class="btn-g" data-sid="${esc(s.id)}" onclick="btAsk(this.dataset.sid)">Запитати ІІ</button></div></div>${dayStrip(C)}`}
+  if(st==='break'){const s=getSubj(nxt.subjId);return`<span class="bt-live y"><i></i>Перерва</span><div class="bt-h">Відпочивай, ${esc(name)}!</div><div class="bt-mu">Наступна пара о ${m2t(t2m(nxt.time))} — через <b style="color:var(--warn)">${fmtHM(t2m(nxt.time)-nm)}</b></div><div class="bt-nx">Далі: <b>${esc(s.name)}</b></div>${linkBtns(s,'btn-y','btn-b')}${dayStrip(C)}`}
+  if(st==='next'){const s=getSubj(nxt.subjId);return`<span class="bt-live b"><i></i>Наступна пара</span><div class="bt-h">${esc(s.name)}</div>${s.teacher?`<div class="bt-mu">${ico('user',13)} ${esc(s.teacher)}</div>`:''}<div class="bt-mu">Початок о ${m2t(t2m(nxt.time))} · через <b style="color:var(--accent2)">${fmtHM(t2m(nxt.time)-nm)}</b></div>${linkBtns(s,'btn-b','btn-g')}${dayStrip(C)}`}
+  if(slots.length)return`<div class="bt-big0">${CHECK_SVG}</div><div class="bt-h">Всі пари завершено!</div><div class="bt-mu">Гарного відпочинку, ${esc(name)}</div>${dayStrip(C)}${tomorrowHtml(C)}`;
+  const off=isWeekend(di)&&!rot;return`<div class="bt-big0">${ico(off?'sparkles':'calendar',26)}</div><div class="bt-h">${off?'Сьогодні вихідний!':'Сьогодні пар немає'}</div><div class="bt-mu">${off?'Відпочивай':'Можна зайнятися нотатками'}, ${esc(name)}</div>${tomorrowHtml(C)}`}
 function dayHtml(C){const{slots,nm,done,cur,nxt,di,rot,sdi}=C;
   if(!slots.length)return`<h2>${DAYS[di]}</h2><div class="bt-mu">Сьогодні пар немає</div>`;
   const left=slots.length-done.length,end=Math.max(...slots.map(s=>t2m(s.time)+s.duration)),dp=dayProgress(slots,nm);
@@ -30,7 +46,7 @@ function lessonsHtml(C){const{slots,nm}=C;if(!slots.length)return`<h2>Розкл
 function msgHtml(){const d=(window.TSHoliday&&TSHoliday.message())||pickDailyMessage();return`<div class="bt-msg"><span>${d.icon}</span><div><b>${esc(d.title)}</b><p>${esc(d.text)}</p></div></div>`}
 function dlHtml(){const t=Date.now(),L=notes.filter(n=>!n.done&&n.deadline).sort((a,b)=>new Date(a.deadline)-new Date(b.deadline)).slice(0,6);
   return`<h2>Дедлайни<button class="bt-lnk" onclick="switchTab('notes')">Усі →</button></h2>`+(L.length?L.map(n=>{const d=new Date(n.deadline),diff=Math.round((d-t)/6e4),c=diff<=0?'var(--danger)':diff<=1440?'var(--warn)':'var(--text4)',lab=diff<=0?'прострочено':diff<=1440?'через '+fmtHM(diff):String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
-    return`<div class="bt-it" onclick="openEditNote('${n.id}')"><i style="background:${c}"></i><span>${esc(n.text)}</span><em>${lab}</em></div>`}).join(''):'<div class="bt-mu">Дедлайнів немає ✓</div>')}
+    return`<div class="bt-it" onclick="openEditNote('${n.id}')"><i style="background:${c}"></i><span>${esc(n.text)}</span><em>${lab}</em></div>`}).join(''):`<div class="bt-empty">${CHECK_SM}<div><b>Усе під контролем</b><span>Дедлайнів немає</span></div><button class="bt-lnk" onclick="switchTab('notes')">Додати →</button></div>`)}
 function healthHtml(){const e=healthJournal[dayKey()]||{},w=Number(e.water)||0,g=Math.max(1,Math.min(12,Number(healthGoals.water)||8));
   return`<h2>Здоров’я<span>${w} / ${healthGoals.water} склянок</span></h2><div class="bt-w">${Array.from({length:g},(_,i)=>`<button class="${i<w?'f':''}" aria-label="Склянка ${i+1}" onclick="btWater(${i+1})"></button>`).join('')}</div><div class="bt-row"><span>Сон <b>${e.sleep!=null&&e.sleep!==''?e.sleep+' год':'—'}</b></span><span>Кроки <b>${e.steps?Number(e.steps).toLocaleString('uk-UA'):'—'}</b></span></div>`}
 function weekHtml(C){const mx=Math.max(1,...DAYS.map((_,i)=>(schedule[i]||[]).length));
@@ -56,7 +72,7 @@ const REG={
 window.BT_REG=REG;
 window.btQuick=()=>{const i=document.getElementById('bt-qn-in'),t=(i&&i.value||'').trim();if(!t)return;notes.unshift({id:'n'+Date.now()+'_'+Math.random().toString(36).slice(2,8),text:t,deadline:null,done:false,createdAt:Date.now(),attachments:[]});saveNotes();if(typeof checkNoteReminders==='function')checkNoteReminders();i.value='';toast('✅ Нотатку додано');haptic();paint('dl')};
 // V6: за замовчуванням тільки «Наступна пара» і розклад; решту плиток додають кнопкою (btAdd). Збережені розкладки не змінюються.
-const DEF={d:[{id:'now',w:7,h:3},{id:'lessons',w:5,h:3}],
+const DEF={d:[{id:'now',w:7,h:4},{id:'lessons',w:5,h:4}],
  m:[{id:'now',w:2},{id:'lessons',w:2}]};
 /* ---------- layout state ---------- */
 let LAY=[],editing=false,D=null,KEY='d',ENTER=true;

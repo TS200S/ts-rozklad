@@ -26,7 +26,19 @@ window.openMsheet=function(){haptic();$('msheet').classList.add('open');$('mshee
 window.closeMsheet=function(){$('msheet').classList.remove('open');$('msheet-bg').classList.remove('open')};
 /* ---- appearance popover: outside click + Esc ---- */
 const THEMES=[['blue','#2563eb','Синій'],['green','#00d68f','Зелений'],['purple','#8b5cf6','Фіолет'],['cyan','#06b6d4','Блакитний'],['orange','#f97316','Помаранч'],['pink','#ec4899','Рожевий'],['red','#ef4444','Червоний'],['yellow','#facc15','Жовтий'],['lime','#a3e635','Лайм'],['white','#e8eaf2','Світла'],['cozy','#e0a458','Cozy']];
-function fillPop(){$('viewpop').innerHTML='<h4>Тема</h4><div class="vp-grid">'+THEMES.map(([id,c,l])=>`<button class="${cfg.theme===id?'on':''}" onclick="setTheme('${id}');fillViewPop()" aria-label="${l}"><i style="background:${c}"></i>${l}</button>`).join('')+`</div><div class="vp-c"><input type="color" value="${cfg.customColor||'#2563eb'}" oninput="setCustomColor(this.value)" aria-label="Свій колір"><span>Свій колір акценту</span></div>`}
+/* ---- «Вайби»: готові поєднання теми, фону, шрифту й ефектів (одним дотиком) ---- */
+const VIBES=[
+ {id:'classic',n:'Класика',c:['#2563eb','#0f1320'],set:{theme:'blue',bgPreset:'aurora',font:'exo',glass:false,animBg:false,gradText:false}},
+ {id:'neon',n:'Неон-ніч',c:['#8b5cf6','#06b6d4'],set:{theme:'purple',bgPreset:'neon',font:'orb',glass:true,animBg:true,gradText:true}},
+ {id:'forest',n:'Ліс',c:['#00d68f','#0b3d2e'],set:{theme:'green',bgPreset:'forest',font:'inter',glass:false,animBg:true,gradText:false}},
+ {id:'sunset',n:'Захід',c:['#f97316','#ec4899'],set:{theme:'orange',bgPreset:'sunset',font:'syne',glass:true,animBg:true,gradText:false}},
+ {id:'ocean',n:'Океан',c:['#06b6d4','#2563eb'],set:{theme:'cyan',bgPreset:'ocean',font:'inter',glass:true,animBg:false,gradText:false}},
+ {id:'candy',n:'Candy',c:['#ec4899','#a78bfa'],set:{theme:'pink',bgPreset:'candy',font:'syne',glass:true,animBg:true,gradText:true}},
+ {id:'calm',n:'Спокій',c:['#e0a458','#2b2118'],set:{theme:'cozy',bgPreset:'aurora',font:'system',glass:false,animBg:false,gradText:false}}
+];
+const vibeOn=v=>Object.keys(v.set).every(k=>(cfg[k]||false)===v.set[k]||(k==='font'&&(cfg.font||'exo')===v.set[k])||(k==='bgPreset'&&(cfg.bgPreset||'aurora')===v.set[k]));
+window.applyVibe=function(id){const v=VIBES.find(x=>x.id===id);if(!v)return;haptic&&haptic();Object.assign(cfg,v.set);saveCfg();applyTheme();if(typeof renderCfg==='function')renderCfg();fillPop()};
+function fillPop(){$('viewpop').innerHTML='<h4>Вайби</h4><div class="vp-vibes">'+VIBES.map(v=>`<button class="${vibeOn(v)?'on':''}" onclick="applyVibe('${v.id}')"><i style="background:linear-gradient(135deg,${v.c[0]},${v.c[1]})"></i>${v.n}</button>`).join('')+'</div><h4>Тема</h4><div class="vp-grid">'+THEMES.map(([id,c,l])=>`<button class="${cfg.theme===id?'on':''}" onclick="setTheme('${id}');fillViewPop()" aria-label="${l}"><i style="background:${c}"></i>${l}</button>`).join('')+`</div><div class="vp-c"><input type="color" value="${cfg.customColor||'#2563eb'}" oninput="setCustomColor(this.value)" aria-label="Свій колір"><span>Свій колір акценту</span></div>`}
 window.fillViewPop=fillPop;
 function setPop(open){const p=$('viewpop'),b=$('view-btn');if(open)fillPop();p.classList.toggle('open',open);b.setAttribute('aria-expanded',open)}
 window.toggleViewPop=function(e){e.stopPropagation();setPop(!$('viewpop').classList.contains('open'))};
