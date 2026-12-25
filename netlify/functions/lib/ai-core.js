@@ -175,10 +175,49 @@ async function addUsage(s, userId, tokens = 0, day = kyivDayKey()) {
 async function resetUsage(s, userId, day = kyivDayKey()) { await s.delete(`ai-usage:${userId}:${day}`).catch(() => {}); }
 
 // ---------------------------------------------------------------- LLM call (any provider)
+// Some models (Qwen/Hermes style) print a tool call as TEXT instead of a structured tool_call:
+//   <tool_call><function=web_search><parameter=query>…</parameter></function></tool_call>
+// or  <tool_call>{"name":"web_search","arguments":{…}}</tool_call>
+function parseParamValue(v) {
+  const t = String(v).trim();
+  if (/^[\[{]/.test(t) || /^(true|false|null|-?\d+(\.\d+)?)$/.test(t)) { try { return JSON.parse(t); } catch { /* keep text */ } }
+  return t;
+}
+function extractTextToolCalls(content) {
+  const raw = String(content || '');
+  const calls = []; let idx = 0;
+  const push = (name, args) => { if (name) calls.push({ id: `call_txt_${Date.now().toString(36)}_${idx++}`, type: 'function', function: { name, arguments: JSON.stringify(args || {}) } }); };
+  const readBlock = (block) => {
+    const fn = block.match(/<function=([A-Za-z0-9_-]+)>/i);
+    if (fn) {
+      const args = {}; const pr = /<parameter=([A-Za-z0-9_-]+)>([\s\S]*?)<\/parameter>/gi; let m;
+      while ((m = pr.exec(block)) !== null) args[m[1]] = parseParamValue(m[2]);
+      push(fn[1], args); return;
+    }
+    const js = block.match(/\{[\s\S]*\}/);
+    if (js) { try { const o = JSON.parse(js[0]); push(o.name || o.function?.name, o.arguments || o.parameters || {}); } catch { /* not JSON */ } }
+  };
+  let cleaned = raw.replace(/<tool_call>([\s\S]*?)<\/tool_call>/gi, (_, b) => { readBlock(b); return ''; });
+  if (!calls.length) cleaned = cleaned.replace(/<function=[A-Za-z0-9_-]+>[\s\S]*?<\/function>/gi, (b) => { readBlock(b); return ''; });
+  return { calls, cleaned: cleaned.replace(/<\/?tool_call>/gi, '').trim() };
+}
+// Final text for the user: no leaked tool markup, no HTML line breaks inside markdown tables.
+function sanitizeReply(text) {
+  let out = String(text || '');
+  out = out.replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, '').replace(/<function=[A-Za-z0-9_-]+>[\s\S]*?<\/function>/gi, '').replace(/<\/?tool_call>/gi, '');
+  out = out.replace(/^\|.*\|[ \t]*$/gm, row => row.replace(/\s*<br\s*\/?>\s*(?:[•\-–]\s*)?/gi, ' · '));
+  out = out.replace(/<br\s*\/?>/gi, '\n');
+  return out.trim();
+}
 function fixToolCalls(completion) {
-  // some OpenAI-compatible providers return tool-call arguments as an object, not a JSON string
   for (const ch of completion?.choices || []) {
-    for (const tc of ch?.message?.tool_calls || []) {
+    const msg = ch?.message; if (!msg) continue;
+    if ((!msg.tool_calls || !msg.tool_calls.length) && typeof msg.content === 'string' && /<tool_call>|<function=/i.test(msg.content)) {
+      const { calls, cleaned } = extractTextToolCalls(msg.content);
+      if (calls.length) { msg.tool_calls = calls; msg.content = cleaned; ch.finish_reason = 'tool_calls'; }
+    }
+    // some OpenAI-compatible providers return tool-call arguments as an object, not a JSON string
+    for (const tc of msg.tool_calls || []) {
       if (tc?.function && typeof tc.function.arguments !== 'string') tc.function.arguments = JSON.stringify(tc.function.arguments ?? {});
     }
   }
@@ -282,7 +321,8 @@ async function callGroqChain(models, params, opts = {}) {
     const model = list[i], last = i === list.length - 1;
     const limited = !PROVIDERS[parseModel(model).provider].trusted && opts.externalContext !== 'full';
     const p = limited ? { ...params, tools: undefined, messages: minimalMessages(params.messages) } : params;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const maxAttempts = (deadline - Date.now()) < 9000 ? 1 : 2; // little time left: one pass per model, so the next one can still answer
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const remaining = deadline - Date.now();
       if (remaining < 2500) {
         tried.push({ model, status: 'NO_TIME', reason: 'timeout' });
@@ -527,6 +567,6 @@ module.exports = {
   GROQ_URL, DEFAULT_CONFIG, sanitizeConfig, getConfig, setConfig,
   sanitizeAccess, getAccess, effectiveAccess,
   kyivDayKey, getUsage, addUsage, resetUsage,
-  callGroq, callGroqChain, providerReady, anyProviderReady, parseModel, failReason, REASON_TEXT, guardCheck, parseGuardOutput, recordIncident, recentIncidents, webSearch, fetchText, htmlToText, parseDuckDuckGo, assertPublicUrl, isPrivateIp,
+  callGroq, callGroqChain, extractTextToolCalls, sanitizeReply, providerReady, anyProviderReady, parseModel, failReason, REASON_TEXT, guardCheck, parseGuardOutput, recordIncident, recentIncidents, webSearch, fetchText, htmlToText, parseDuckDuckGo, assertPublicUrl, isPrivateIp,
   GLOBAL_QUOTES_KEY, cleanQuote, addQuotes, getQuotes, deleteQuote
 };

@@ -3,6 +3,7 @@ const { store, atomicUpdateJSON } = require('./lib/store');
 const { validateSession, extractToken } = require('./lib/session');
 const { enforceIpBan, isSameOriginRequest, rateLimit, getClientIp } = require('./lib/security');
 const core = require('./lib/ai-core');
+const { runRefill } = require('./lib/quotes-refill');
 const H = require('./lib/health');
 
 function cleanText(v, n = 2000) { return String(v ?? '').slice(0, n); }
@@ -35,6 +36,7 @@ function buildTools(cfg, acc) {
     fn('health_delete_day', 'Видалити запис здоров’я за дату (застосунок спитає підтвердження).', { date: S('YYYY-MM-DD') }, ['date'])
   );
   if (cfg.quotesTool) t.push(
+    fn('refresh_quotes', 'Автоматично поповнити запас цитат: бере перевірені дослівні цитати з Вікіцитат. Виклич це, коли просять «оновити/поповнити цитати». Не вимагає web_search.', {}, []),
     fn('quotes_list', 'Показати збережені цитати користувача (id, текст, автор, джерело).', { limit: N('макс. 30') }),
     fn('save_quotes', 'Зберегти цитати у запас. Автор і (якщо це книга/фільм/промова) джерело ОБОВ’ЯЗКОВІ. Бери цитати лише з результатів web_search/fetch_url, не вигадуй.', { quotes: { type: 'array', description: 'Список цитат', items: { type: 'object', properties: { text: S('текст цитати дослівно'), author: S('автор'), source: S('книга/твір/промова, якщо відомо'), url: S('сторінка, звідки взято'), lang: S('uk|ru|en|...') }, required: ['text', 'author'] } } }, ['quotes']),
     fn('delete_quote', 'Видалити цитату за id.', { quoteId: S('id цитати') }, ['quoteId'])
@@ -166,7 +168,7 @@ ${healthBlock}${cfg.quotesTool ? `\nУ запасі цитат користув�
 - Не вигадуй факти. Для актуальних даних (новини, ціни, «хто зараз…», точні цитати) ${acc.webSearch ? 'спочатку виклич web_search, за потреби fetch_url, і вкажи джерела посиланнями' : 'скажи, що доступу до інтернету немає'}.
 - Час закінчення пари бери лише з розкладу вище.
 - Дії роби інструментами: нотатки (add_note/mark_note_done/update_note/delete_note), субота (set_saturday_override), здоров’я (health_*), цитати (save_quotes/delete_quote), файли (save_files_to_note/read_note_file). Підтвердження для delete/update запитає сам застосунок.
-- Цитати: кожна — з автором і джерелом (книга/твір/промова), знайдена через пошук; не придумуй і не перекручуй. Коли просять «оновити/поповнити цитати» — знайди 8–12 нових різних (укр. і світові автори, спорт, навчання, дисципліна), збережи через save_quotes.
+- Цитати: кожна — з автором і джерелом (книга/твір/промова), знайдена через пошук; не придумуй і не перекручуй. Коли просять «оновити/поповнити цитати» — виклич refresh_quotes (він сам бере перевірені цитати з Вікіцитат); не шукай їх вручну через web_search.
 - Здоров’я: ти не лікар; порадь звернутись до лікаря при тривожних симптомах. Записуй показники лише коли користувач їх повідомив.
 - Для флешкарток — текст «Питання/Відповідь» без інструментів.
 - Якщо бачиш прострочені нотатки чи завантажений день — ненав’язливо згадай.`;
@@ -241,6 +243,14 @@ async function execTool(ctx, name, args) {
       ctx.changed.data = true; return `ok, goals=${JSON.stringify(goals)}`;
     }
     // ---- quotes
+    case 'refresh_quotes': {
+      if (!ctx.cfg.quotesTool) return 'error: disabled';
+      const left = ctx.deadline - Date.now();
+      if (left < 8000) return 'error: мало часу; нехай користувач повторить запит окремим повідомленням';
+      const r = await runRefill(s, { maxAuthors: left > 16000 ? 2 : 1, force: true, deadline: ctx.deadline - 3500 });
+      ctx.changed.quotes = true;
+      return r.ok ? `ok, додано=${r.added || 0}, у запасі=${r.pool}. ${(r.log || []).join('; ')}` : `skipped: ${r.skipped}`;
+    }
     case 'quotes_list': {
       const items = (await core.getQuotes(s, `quotes:${userId}`)).slice(-Math.min(30, Number(args.limit) || 15));
       return items.length ? cap(items.map(q => `id=${q.id} :: «${q.text}» — ${q.author}${q.source ? ', ' + q.source : ''}`).join('\n'), 5000) : '(цитат ще немає)';
@@ -431,10 +441,11 @@ exports.handler = async (event) => {
     const history = (Array.isArray(body.history) ? body.history : [])
       .slice(-cfg.historyMessages)
       .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-      .map(m => ({ role: m.role, content: cleanText(m.content, 4000) }));
+      .map(m => ({ role: m.role, content: cleanText(m.role === 'assistant' ? core.sanitizeReply(m.content) : m.content, 4000) }))
+      .filter(m => m.content);
 
     const quotesCount = cfg.quotesTool ? (await core.getQuotes(s, `quotes:${sess.userId}`)).length : 0;
-    const ctx = { s, userId: sess.userId, data, cfg, acc, files, saveToNotes: body.saveToNotes === true, quotesCount, changed: { data: false, quotes: false }, seenUrls: new Set(), corpus: [], fileUpload: null };
+    const ctx = { deadline: startedAt + Math.min(24500, (cfg.timeBudgetSec + 4) * 1000), s, userId: sess.userId, data, cfg, acc, files, saveToNotes: body.saveToNotes === true, quotesCount, changed: { data: false, quotes: false }, seenUrls: new Set(), corpus: [], fileUpload: null };
     const name = cleanText(data.name || sess.username, 60);
     const messages = [{ role: 'system', content: buildContext(data, name, ctx) }, ...history, { role: 'user', content: userContent }];
     const tools = buildTools(cfg, acc);
@@ -465,7 +476,7 @@ exports.handler = async (event) => {
         finish = completion.choices?.[0]?.finish_reason || 'stop';
         if (!choice) { finalText = 'Не вдалося отримати відповідь, спробуй ще раз.'; break; }
         const calls = choice.tool_calls || [];
-        if (!calls.length) { finalText = String(choice.content || '').trim(); break; }
+        if (!calls.length) { finalText = core.sanitizeReply(choice.content); break; }
 
         messages.push({ role: 'assistant', content: choice.content || '', tool_calls: calls.map(c => ({ id: c.id, type: 'function', function: { name: c.function?.name, arguments: c.function?.arguments || '{}' } })) });
         for (const tc of calls) {

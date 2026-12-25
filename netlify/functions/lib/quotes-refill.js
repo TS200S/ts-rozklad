@@ -22,18 +22,19 @@ function parseJsonArray(text) {
   try { const a = JSON.parse(m[0]); return Array.isArray(a) ? a : []; } catch { return []; }
 }
 
-async function fetchAuthorPage(author, lang) {
+async function fetchAuthorPage(author, lang, deadline) {
   const slug = encodeURIComponent(author.replace(/ /g, '_'));
   const hosts = lang === 'en' ? ['en.wikiquote.org', 'uk.wikiquote.org'] : ['uk.wikiquote.org', 'en.wikiquote.org'];
   for (const h of hosts) {
-    try { const r = await core.fetchText(`https://${h}/wiki/${slug}`, { timeoutMs: 7000 }); if (r.text.length > 400) return r; } catch { /* try next */ }
+    const tl = deadline ? Math.min(7000, deadline - Date.now() - 1500) : 7000; if (tl < 2000) return null;
+    try { const r = await core.fetchText(`https://${h}/wiki/${slug}`, { timeoutMs: tl }); if (r.text.length > 400) return r; } catch { /* try next */ }
   }
   return null;
 }
 
-async function runRefill(s, { maxAuthors = 3, force = false } = {}) {
+async function runRefill(s, { maxAuthors = 3, force = false, deadline } = {}) {
   const cfg = await core.getConfig(s, { fresh: true });
-  if (!process.env.GROQ_API_KEY) return { ok: false, skipped: 'no GROQ_API_KEY' };
+  if (!core.anyProviderReady()) return { ok: false, skipped: 'no AI provider key' };
   if (!cfg.enabled || !cfg.quotesTool) return { ok: false, skipped: 'AI or quotes tool disabled' };
   const pool = await core.getQuotes(s, core.GLOBAL_QUOTES_KEY);
   if (!force && pool.length >= 100) return { ok: true, skipped: 'pool is full', pool: pool.length };
@@ -44,17 +45,18 @@ async function runRefill(s, { maxAuthors = 3, force = false } = {}) {
   for (const [author, lang] of order) {
     if (tried >= maxAuthors) break;
     tried++;
-    const page = await fetchAuthorPage(author, lang);
+    if (deadline && deadline - Date.now() < 5000) { log.push('немає часу'); break; }
+    const page = await fetchAuthorPage(author, lang, deadline);
     if (!page) { log.push(`${author}: сторінку не отримано`); continue; }
     const pageNorm = norm(page.text);
     try {
-      const { completion } = await core.callGroqChain([cfg.model, ...(cfg.fallbackModels || [])], {
+      const { completion } = await core.callGroqChain([cfg.model, ...(cfg.externalModels || []), ...(cfg.fallbackModels || [])], {
         maxTokens: 1500, temperature: 0.2, reasoningEffort: 'low', timeoutMs: 20000,
         messages: [
           { role: 'system', content: 'Ти витягуєш цитати з наданого тексту. Копіюй цитати ДОСЛІВНО (мова оригіналу тексту), нічого не вигадуй і не переказуй. Відповідай лише JSON-масивом.' },
           { role: 'user', content: `Автор: ${author}\nЗ тексту нижче вибери до 8 коротких (до 220 символів) мотиваційних/мудрих цитат, корисних студенту. Формат: [{"text":"...","source":"твір/промова, якщо вказано в тексті, інакше порожньо"}]\n\nТЕКСТ:\n${page.text.slice(0, 9000)}` }
         ]
-      });
+      }, { deadline, externalContext: 'full' }); // the text sent is a public Wikiquote page
       const items = parseJsonArray(completion.choices?.[0]?.message?.content);
       const good = items.filter(x => x && typeof x.text === 'string' && norm(x.text).length >= 12 && pageNorm.includes(norm(x.text)))
         .map(x => ({ text: x.text, author, source: x.source || '', url: page.url, lang: /uk\./.test(page.url) ? 'uk' : 'en' }));
