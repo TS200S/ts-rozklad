@@ -26,6 +26,26 @@ let oneOffLessons=load('ts_oneoff',[]);
 const saveS=()=>{localStorage.setItem('ts_sch',JSON.stringify(schedule));queueServerSync();};
 const saveSubjs=()=>{localStorage.setItem('ts_subjs',JSON.stringify(subjects));queueServerSync();};
 const saveNotes=()=>{localStorage.setItem('ts_notes',JSON.stringify(notes));queueServerSync();};
+/* дедлайн: приймаємо лише справжню дату 2000–2100 («234567-04-23» з поля вводу → null, а не «NaN.NaN.NaN») */
+function dlTs(v){if(!v)return null;const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v));if(!m)return null;const y=+m[1];if(y<2000||y>2100)return null;const t=new Date(v).getTime();return Number.isFinite(t)?t:null}
+/* Канікули: cfg.semester.breaks=[{n,f,t}] — у ці дні пари не показуємо й не нагадуємо про них */
+function vacInfo(ds){const S=cfg.semester||{},d=ds||dayKey();
+  for(const b of (S.breaks||[])){if(b&&/^\d{4}-\d{2}-\d{2}$/.test(b.f)&&/^\d{4}-\d{2}-\d{2}$/.test(b.t)&&b.f<=d&&d<=b.t){
+    return{name:b.n||'Канікули',from:b.f,to:b.t,left:Math.round((new Date(b.t+'T00:00:00')-new Date(d+'T00:00:00'))/864e5)}}}
+  return null}
+/* Некоректну дату НЕ ховаємо мовчки: лишаємо попередження (до виправлення), показуємо повідомлення, чіп у нотатці й підказку на «Сьогодні» */
+const DW_KEY='ts_datewarn';
+function dwGet(){try{const v=JSON.parse(localStorage.getItem(DW_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}}
+function dwSet(v){try{localStorage.setItem(DW_KEY,JSON.stringify(v.slice(0,20)))}catch{}}
+function dwClear(id){const c=dwGet();if(c.some(x=>x.id===id))dwSet(c.filter(x=>x.id!==id))}
+function cleanNoteDeadlines(){
+  const bad=[];notes.forEach(n=>{if(n.deadline&&dlTs(n.deadline)==null){bad.push({id:n.id,raw:String(n.deadline).slice(0,30),t:String(n.text||'').slice(0,40)});n.deadline=null}});
+  if(!bad.length)return false;
+  const cur=dwGet();bad.forEach(b=>{if(!cur.some(x=>x.id===b.id))cur.push({id:b.id,raw:b.raw})});dwSet(cur);saveNotes();
+  try{toast(bad.length===1?`⚠️ У нотатці «${bad[0].t}» некоректна дата «${bad[0].raw}». Перевір і виправ.`:`⚠️ У ${bad.length} нотатках некоректні дати. Відкрий «Нотатки», перевір і виправ.`)}catch{}
+  return true}
+function noteWarnHtml(n){const w=dwGet().find(x=>x.id===n.id);if(!w)return'';
+  return`<div class="dwarn" role="alert" onclick="event.stopPropagation();openEditNote('${esc(n.id)}')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></svg><span>Некоректна дата «${esc(w.raw)}» — перевір і виправ</span></div>`}
 const saveOneOff=()=>{localStorage.setItem('ts_oneoff',JSON.stringify(oneOffLessons));queueServerSync();};
 const saveCfg=()=>{localStorage.setItem('ts_cfg',JSON.stringify(cfg));queueServerSync();};
 
@@ -42,7 +62,7 @@ function resolveSatIndex(dateStr){
   if(!satRotation||!satRotation.enabled)return 5;
   const ov=satRotation.overrides&&satRotation.overrides[dateStr];
   if(Number.isInteger(ov)&&ov>=0&&ov<=4)return ov;
-  if(!satRotation.anchorDate)return 5;
+  if(!satRotation.anchorDate||!/^\d{4}-\d{2}-\d{2}$/.test(satRotation.anchorDate)||isNaN(new Date(satRotation.anchorDate+'T00:00:00')))return 5;
   const anchor=new Date(satRotation.anchorDate+'T00:00:00'),target=new Date(dateStr+'T00:00:00');
   if(isNaN(anchor)||isNaN(target))return 5;
   const weeks=Math.round((target-anchor)/(7*24*60*60*1000));
@@ -445,8 +465,9 @@ function renderCalendar(){
     const isSel=calSelected&&calSelected.year===calYear&&calSelected.month===calMonth&&calSelected.day===d;
     const dow=(startDow+d-1)%7; // 0=Mon,5=Sat,6=Sun
     const isWknd=dow>=5;
-    const dots=dotsMap[d]||[];
-    h+=`<div class="cal-day${isToday?' today':''}${isSel?' selected':''}${isWknd?' wknd':''}" onclick="calSelectDay(${d})">
+    const vacD=vacInfo(`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
+    const dots=vacD?[]:(dotsMap[d]||[]);
+    h+=`<div class="cal-day${vacD?' vac':''}${isToday?' today':''}${isSel?' selected':''}${isWknd?' wknd':''}" onclick="calSelectDay(${d})"${vacD?` title="${esc(vacD.name)}"`:''}>
       <div class="cal-day-num">${d}</div>
       ${dots.length?`<div class="cal-dots">${dots.map(c=>`<div class="cal-dot" style="background:${c}"></div>`).join('')}</div>`:''}
     </div>`;
@@ -466,12 +487,13 @@ function renderCalendar(){
     const jsDay=jsDate.getDay();
     const schedIdx=jsDay===0?6:jsDay-1;
     const dkey=dayKey(jsDate),sdi=effIdx(schedIdx,dkey);
-    const slots=[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===dkey)].sort((p,q)=>t2m(p.time)-t2m(q.time));
+    const vacD=vacInfo(dkey);
+    const slots=vacD?[]:[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===dkey)].sort((p,q)=>t2m(p.time)-t2m(q.time));
     const dayName=DAYS[schedIdx];
     h+=`<div class="cal-detail">
       <div class="cal-detail-title">${day} ${MONTH_UK[month]} ${year} · ${dayName}</div>`;
     if(!slots.length){
-      h+=`<div class="cal-empty">${isWeekend(schedIdx)?'Вихідний день':'Пар немає цього дня'}</div>`;
+      h+=`<div class="cal-empty">${vacD?('Канікули: '+esc(vacD.name)):isWeekend(schedIdx)?'Вихідний день':'Пар немає цього дня'}</div>`;
     } else {
       slots.forEach(sl=>{
         const subj=getSubj(sl.subjId);
@@ -485,7 +507,7 @@ function renderCalendar(){
         </div>`;
       });
     }
-    h+=`<div class="cal-export-row">
+    h+=vacD?'</div>':`<div class="cal-export-row">
       <button class="btn-cal" onclick="exportDayICS(${schedIdx})">${ico('download',15)} Зберегти день .ics</button>
       <button class="btn-b" onclick="exportDayGcal(${schedIdx})">${ico('calendar',15)} Google Calendar</button>
     </div></div>`;
@@ -575,10 +597,11 @@ function openGcalEvent(subj,sl,eventDate){
 }
 
 // ===== LECTURES =====
+const CLOUD_SVG='<svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent2)"><path d="M7 18a4 4 0 01-.6-7.95A6 6 0 0118 9.5a4.2 4.2 0 01-.5 8.5z"/></svg>';
 function renderLec(){
   const link=cfg.megaLink;
-  document.getElementById('tab-lectures').innerHTML=link?`<div class="lec-card"><div style="font-size:52px;margin-bottom:14px">☁️</div><div style="font-size:20px;font-weight:900;margin-bottom:7px">Мої лекції</div><div style="font-size:13px;color:var(--text3);margin-bottom:24px">Всі конспекти та матеріали в хмарі</div><a href="${esc(link)}" target="_blank" class="btn-g" style="padding:14px 28px;font-size:14px;font-weight:900">🗂️ Відкрити Mega</a></div>`:
-    `<div class="lec-card"><div style="font-size:52px;margin-bottom:14px">☁️</div><div style="font-size:20px;font-weight:900;margin-bottom:10px">Посилання не додано</div><div style="font-size:13px;color:var(--warn);background:var(--warn-bg);border:1px solid rgba(245,158,11,.3);border-radius:11px;padding:13px;margin-bottom:18px">⚠️ Додай посилання в Налаштуваннях</div><button onclick="switchTab('settings')" class="btn-g" style="padding:13px 24px">⚙️ Налаштування</button></div>`;
+  document.getElementById('tab-lectures').innerHTML=link?`<div class="lec-card"><div style="font-size:52px;margin-bottom:14px">${CLOUD_SVG}</div><div style="font-size:20px;font-weight:900;margin-bottom:7px">Мої лекції</div><div style="font-size:13px;color:var(--text3);margin-bottom:24px">Всі конспекти та матеріали в хмарі</div><a href="${esc(link)}" target="_blank" class="btn-g" style="padding:14px 28px;font-size:14px;font-weight:900">Відкрити Mega</a></div>`:
+    `<div class="lec-card"><div style="font-size:52px;margin-bottom:14px">${CLOUD_SVG}</div><div style="font-size:20px;font-weight:900;margin-bottom:10px">Посилання не додано</div><div style="font-size:13px;color:var(--warn);background:var(--warn-bg);border:1px solid rgba(245,158,11,.3);border-radius:11px;padding:13px;margin-bottom:18px">Додай посилання в Налаштуваннях</div><button onclick="switchTab('settings')" class="btn-g" style="padding:13px 24px">Налаштування</button></div>`;
 }
 
 // ===== EDIT =====
@@ -604,7 +627,7 @@ function applyPeriodToSlot(){const p=cfg.periods?.find(x=>String(x.n)===document
 function openAddSlot(di){eday=di;eidx=null;document.getElementById('mtitle').textContent='Нова пара';document.getElementById('btn-del').classList.add('hidden');buildSubjSel(subjects[0]?.id||'');populatePeriodOptions();document.getElementById('f-period').value='custom';document.getElementById('f-time').value='09:00';document.getElementById('f-dur').value='60';document.getElementById('f-type').value='lecture';document.getElementById('f-oneoff').checked=false;document.getElementById('f-oneoff-date').value='';document.getElementById('modal-overlay').classList.remove('hidden');}
 function openEditSlot(di,li){eday=di;eidx=li;const sl=schedule[di][li];document.getElementById('mtitle').textContent='Редагувати пару';document.getElementById('btn-del').classList.remove('hidden');buildSubjSel(sl.subjId);populatePeriodOptions();document.getElementById('f-period').value='custom';document.getElementById('f-time').value=sl.time||'09:00';document.getElementById('f-dur').value=sl.duration||80;document.getElementById('f-type').value=sl.type||'lecture';document.getElementById('f-oneoff').checked=false;document.getElementById('f-oneoff-date').value='';document.getElementById('modal-overlay').classList.remove('hidden');}
 function closeModal(){document.getElementById('modal-overlay').classList.add('hidden');}
-function saveSlot(){const subjId=document.getElementById('f-subj').value,time=document.getElementById('f-time').value;const oneoff=document.getElementById('f-oneoff').checked,date=document.getElementById('f-oneoff-date').value;if(!subjId||!time){alert('Вибери предмет та час!');return;}if(oneoff&&!date){alert('Вкажи дату одноразової пари.');return;}const sl={subjId,time,duration:Math.min(300,Math.max(15,parseInt(document.getElementById('f-dur').value)||60)),type:document.getElementById('f-type').value||'lecture'};if(oneoff){oneOffLessons.push({...sl,id:genId(),date});oneOffLessons.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));saveOneOff();}else{const day=[...(schedule[eday]||[])];if(eidx!==null)day[eidx]=sl;else day.push(sl);day.sort((a,b)=>t2m(a.time)-t2m(b.time));schedule[eday]=day;saveS();}closeModal();render();sendScheduleToSW();showSavedBanner();}
+function saveSlot(){const subjId=document.getElementById('f-subj').value,time=document.getElementById('f-time').value;const oneoff=document.getElementById('f-oneoff').checked,date=document.getElementById('f-oneoff-date').value;if(!subjId||!time){alert('Вибери предмет та час!');return;}if(oneoff&&!date){alert('Вкажи дату одноразової пари.');return;}if(oneoff&&!/^\d{4}-\d{2}-\d{2}$/.test(date)||oneoff&&(+date.slice(0,4)<2000||+date.slice(0,4)>2100)){alert('Вкажи справжню дату (рік від 2000 до 2100).');return;}const sl={subjId,time,duration:Math.min(300,Math.max(15,parseInt(document.getElementById('f-dur').value)||60)),type:document.getElementById('f-type').value||'lecture'};if(oneoff){oneOffLessons.push({...sl,id:genId(),date});oneOffLessons.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));saveOneOff();}else{const day=[...(schedule[eday]||[])];if(eidx!==null)day[eidx]=sl;else day.push(sl);day.sort((a,b)=>t2m(a.time)-t2m(b.time));schedule[eday]=day;saveS();}closeModal();render();sendScheduleToSW();showSavedBanner();}
 function deleteSlot(){if(eidx===null)return;const day=[...(schedule[eday]||[])];day.splice(eidx,1);schedule[eday]=day;saveS();closeModal();render();sendScheduleToSW();}
 function qDelSlot(di,li){if(!confirm('Видалити пару?'))return;const day=[...(schedule[di]||[])];day.splice(li,1);schedule[di]=day;saveS();renderEdit();sendScheduleToSW();}
 function showSavedBanner(){const b=document.getElementById('update-banner');b.querySelector('.update-text').innerHTML='💾 <b>Розклад оновлено!</b> Рекомендуємо зробити резервну копію';const btn=b.querySelector('.update-btn');btn.textContent='📤 Експорт';btn.onclick=()=>{exportData();b.style.display='none';};b.style.display='block';}
@@ -619,6 +642,7 @@ function fmtRemain(min){
   return m?`${h} год ${m} хв`:`${h} год`;
 }
 function renderNotes(){
+  cleanNoteDeadlines();
   const active=notes.filter(n=>!n.done).sort((a,b)=>{
     if(a.deadline&&b.deadline)return a.deadline<b.deadline?-1:1;
     if(a.deadline)return -1;
@@ -633,7 +657,12 @@ function renderNotes(){
   if(!notes.length){
     h+=`<div class="es"><div class="es-i">📝</div><b>Нотаток поки немає</b><p>Запиши завдання, додай дедлайн, і ми нагадаємо вчасно.</p><button class="btn-b" onclick="openAddNote()">+ Створити першу нотатку</button></div>`;
   } else {
-    if(active.length)h+=active.map(n=>noteCard(n,nowTs)).join('');
+    if(active.length){
+      const t0=new Date();t0.setHours(0,0,0,0);
+      const grp=n=>{if(!n.deadline)return 'Без терміну';const d=Math.floor((new Date(n.deadline)-t0)/864e5);return d<=0?'Сьогодні та прострочене':d===1?'Завтра':d<=7?'Цього тижня':'Пізніше'};
+      let last='';
+      active.forEach(n=>{const g=grp(n);if(g!==last){h+=`<div class="ngrp${g==='Сьогодні та прострочене'?' hot':''}">${g}</div>`;last=g}h+=noteCard(n,nowTs)});
+    }
     if(done.length){
       h+=`<div style="font-size:10px;letter-spacing:2px;color:var(--text4);font-weight:800;text-transform:uppercase;margin:16px 0 10px">Виконано · ${done.length}</div>`;
       h+=done.map(n=>noteCard(n,nowTs)).join('');
@@ -641,6 +670,15 @@ function renderNotes(){
   }
   document.getElementById('tab-notes').innerHTML=h;
 }
+const fmtSize=b=>b>=1048576?(b/1048576).toFixed(1)+' МБ':Math.max(1,Math.round(b/1024))+' КБ';
+function noteFilesHtml(n){const f=Array.isArray(n.attachments)?n.attachments:[];if(!f.length)return'';
+  return`<div class="nfiles" onclick="event.stopPropagation()">${f.map(x=>`<span class="nfile"><button type="button" class="nf-open" title="Переглянути" onclick="openNoteFile('${esc(n.id)}','${esc(x.id)}')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg><span class="nf-name">${esc(x.name)}</span><small>${fmtSize(x.size||0)}</small></button><button type="button" class="nf-dl" title="Завантажити" aria-label="Завантажити ${esc(x.name)}" onclick="downloadNoteFile('${esc(n.id)}','${esc(x.id)}')">${ico('download',14)}</button></span>`).join('')}</div>`}
+async function downloadNoteFile(noteId,fileId){
+  const n=notes.find(x=>x.id===noteId),att=n&&(n.attachments||[]).find(a=>a.id===fileId);if(!att)return;
+  try{const r=await fetch('/.netlify/functions/note-files-get?id='+encodeURIComponent(fileId),{credentials:'same-origin',headers:authHeaders()});
+    if(!r.ok){alert('❌ Не вдалося завантажити файл (HTTP '+r.status+')');return}
+    const url=URL.createObjectURL(await r.blob());const el=document.createElement('a');el.href=url;el.download=att.name||'file';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }catch(e){alert('❌ Не вдалося завантажити файл: '+(e.message||'помилка мережі'))}}
 function noteCard(n,nowTs){
   let dlBadge='';
   if(n.deadline){
@@ -662,6 +700,8 @@ function noteCard(n,nowTs){
     <div style="flex:1;min-width:0">
       <div class="note-text">${esc(n.text)}</div>
       ${dlBadge}
+      ${noteFilesHtml(n)}
+      ${noteWarnHtml(n)}
     </div>
   </div>`;
 }
@@ -743,7 +783,9 @@ async function checkNoteReminders(){
 async function saveNote(){
   const text=document.getElementById('nf-text').value.trim();
   if(!text)return;
-  const deadline=document.getElementById('nf-deadline').value||null;
+  const rawDl=document.getElementById('nf-deadline').value;
+  if(rawDl&&dlTs(rawDl)==null){const er=document.getElementById('nf-dl-err');if(er)er.style.display='block';document.getElementById('nf-deadline').focus();return}
+  const deadline=rawDl||null;
   const selected=[...(document.getElementById('nf-files')?.files||[])];
   let noteId=editingNoteId;
   if(noteId){
@@ -753,6 +795,7 @@ async function saveNote(){
     noteId='n'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
     notes.unshift({id:noteId,text,deadline,done:false,createdAt:Date.now(),attachments:[]});
   }
+  dwClear(noteId);
   saveNotes();
   closeNotesModal();
   renderNotes(); checkNoteReminders();
@@ -1600,9 +1643,11 @@ function renderPushStatus(){
 
 function sendScheduleToSW(){
   if(!navigator.serviceWorker?.controller)return;
-  const di=todayIdx();
-  const sdi=effIdx(di,new Date().toISOString().slice(0,10));
-  const slots=(schedule[sdi]||[]).map(sl=>{
+  const di=todayIdx(),key=dayKey();
+  const sdi=effIdx(di,key);
+  /* канікули: локальний планувальник не нагадує; у дату беремо ЛОКАЛЬНУ (раніше UTC), і враховуємо разові пари */
+  const src=vacInfo(key)?[]:[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===key)];
+  const slots=src.map(sl=>{
     const s=getSubj(sl.subjId);
     return{time:sl.time,name:s.name,teacher:s.teacher||'',notif10:cfg.notif10!==false,notif5:cfg.notif5!==false};
   });
@@ -2021,3 +2066,13 @@ window.addEventListener('load',()=>setTimeout(()=>{
 },3500));
 setInterval(()=>{if(localStorage.getItem('ts_authed')==='1'&&document.visibilityState==='visible')pullFromServer();},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&localStorage.getItem('ts_authed')==='1')pullFromServer();});
+
+/* ---- будь-яке поле дати: рік поза 2000–2100 (напр. 234567) очищається, коли залишаєш поле ---- */
+document.addEventListener('focusout',e=>{
+  const i=e.target;if(!i||!i.matches||!i.matches('input[type=date],input[type=datetime-local]'))return;
+  const m=/^(\d{4,})-/.exec(i.value||'');if(!m)return;
+  const y=+m[1];if(y>=2000&&y<=2100)return;
+  i.value='';i.classList.add('bad-date');setTimeout(()=>i.classList.remove('bad-date'),1400);
+  try{toast('⚠️ Дата поза 2000–2100 роками. Перевір і введи ще раз.')}catch{}
+  i.dispatchEvent(new Event('input',{bubbles:true}));
+});

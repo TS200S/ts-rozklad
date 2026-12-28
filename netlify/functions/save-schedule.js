@@ -18,7 +18,8 @@ function safeSatRotation(v){
   }
   return{enabled:r.enabled===true,anchorDate,anchorDayIdx,overrides};
 }
-function cleanNotes(notes){return (Array.isArray(notes)?notes:[]).slice(0,500).filter(n=>n&&typeof n==='object'&&!Array.isArray(n)).map(n=>({id:cleanText(n.id,120),text:cleanText(n.text,4000),deadline:/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(n.deadline||''))?String(n.deadline):'',done:n.done===true,createdAt:Number(n.createdAt)||Date.now(),link:safeUrl(n.link),attachments:(Array.isArray(n.attachments)?n.attachments:[]).slice(0,20).filter(a=>a&&typeof a==='object'&&!Array.isArray(a)).map(a=>({id:cleanText(a.id,80),name:cleanText(a.name,120),mime:cleanText(a.mime,120),size:Math.max(0,Number(a.size)||0)}))}));}
+function okDeadline(v){const m=/^(\d{4})-\d{2}-\d{2}T\d{2}:\d{2}$/.exec(String(v||''));return m&&+m[1]>=2000&&+m[1]<=2100?String(v):''}
+function cleanNotes(notes){return (Array.isArray(notes)?notes:[]).slice(0,500).filter(n=>n&&typeof n==='object'&&!Array.isArray(n)).map(n=>({id:cleanText(n.id,120),text:cleanText(n.text,4000),deadline:okDeadline(n.deadline),done:n.done===true,createdAt:Number(n.createdAt)||Date.now(),link:safeUrl(n.link),attachments:(Array.isArray(n.attachments)?n.attachments:[]).slice(0,20).filter(a=>a&&typeof a==='object'&&!Array.isArray(a)).map(a=>({id:cleanText(a.id,80),name:cleanText(a.name,120),mime:cleanText(a.mime,120),size:Math.max(0,Number(a.size)||0)}))}));}
 
 const THEMES=['blue','green','purple','cyan','orange','pink','red','yellow','lime','white','cozy','custom'];
 const FONTS=['exo','syne','inter','mono','system','orb'];
@@ -88,7 +89,7 @@ function safeStudy(st){
 }
 function safeSemester(m){
   if(!m||typeof m!=='object')return undefined;
-  return {start:isDate(m.start)?m.start:'',session:isDate(m.session)?m.session:'',holidays:isDate(m.holidays)?m.holidays:''};
+  return {start:isDate(m.start)?m.start:'',session:isDate(m.session)?m.session:'',holidays:isDate(m.holidays)?m.holidays:'',breaks:(Array.isArray(m.breaks)?m.breaks:[]).slice(0,8).filter(b=>b&&typeof b==='object'&&isDate(b.f)&&isDate(b.t)&&b.f<=b.t&&+b.f.slice(0,4)>=2000&&+b.t.slice(0,4)<=2100).map(b=>({n:cleanText(b.n,40),f:b.f,t:b.t}))};
 }
 function safeCfg(cfg){
   const c=cfg||{};

@@ -7,7 +7,7 @@ const { runRefill } = require('./lib/quotes-refill');
 const H = require('./lib/health');
 
 function cleanText(v, n = 2000) { return String(v ?? '').slice(0, n); }
-function validDeadline(v) { return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : ''; }
+function validDeadline(v) { const m = /^(\d{4})-\d{2}-\d{2}T\d{2}:\d{2}$/.exec(String(v || '')); return m && +m[1] >= 2000 && +m[1] <= 2100 ? String(v) : ''; }
 const J = (statusCode, body) => ({ statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) });
 
 // Additive/reversible actions run immediately. Destructive or overwriting ones are
@@ -80,15 +80,17 @@ function buildContext(data, name, ctx) {
   const effIdx = dayIdx === 5 ? resolveSatIndex(data.satRotation, dateKey) : dayIdx;
   const dayNames = ['понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота', 'неділя'];
   const subjById = {}; (data.subjects || []).forEach(s => { subjById[s.id] = s; });
-  const todaySlots = (data.schedule?.[effIdx] || []).slice().sort((a, b) => String(a.time).localeCompare(String(b.time)));
-  const scheduleLines = todaySlots.length
+  const breaks = (Array.isArray(data.cfg?.semester?.breaks) ? data.cfg.semester.breaks : []).filter(b => b && b.f && b.t);
+  const vacNow = breaks.find(b => b.f <= dateKey && dateKey <= b.t);
+  const todaySlots = vacNow ? [] : (data.schedule?.[effIdx] || []).slice().sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const scheduleLines = vacNow ? `(КАНІКУЛИ «${String(vacNow.n || 'Канікули').slice(0, 40)}» з ${vacNow.f} по ${vacNow.t}: пар за розкладом сьогодні НЕМАЄ — не показуй розклад як актуальний)` : todaySlots.length
     ? todaySlots.map(sl => `- ${sl.time}–${hhmm(t2m(sl.time) + Number(sl.duration || 0))} ${subjById[sl.subjId]?.name || '?'}${subjById[sl.subjId]?.teacher ? ' (' + subjById[sl.subjId].teacher + ')' : ''}`).join('\n')
     : '(пар немає)';
 
   const thisWeekSatDate = new Date(dateKey + 'T00:00:00');
   thisWeekSatDate.setDate(thisWeekSatDate.getDate() + (5 - dayIdx));
   const satEffIdx = resolveSatIndex(data.satRotation, thisWeekSatDate.toISOString().slice(0, 10));
-  const weekLines = [0, 1, 2, 3, 4, 5, 6].map(i => {
+  let weekLines = [0, 1, 2, 3, 4, 5, 6].map(i => {
     const useIdx = i === 5 && data.satRotation?.enabled ? satEffIdx : i;
     const daySlots = (data.schedule?.[useIdx] || []).slice().sort((a, b) => String(a.time).localeCompare(String(b.time)));
     const names = daySlots.map(sl => subjById[sl.subjId]?.name || '?');
@@ -97,6 +99,8 @@ function buildContext(data, name, ctx) {
     return `${dayNames[i]}${rotNote}: ${names.length ? names.join(', ') + ` (${names.length} пар${totalMin ? ', ' + (totalMin / 60).toFixed(1) + ' год' : ''})` : 'пар немає'}`;
   }).join('\n');
 
+  if (breaks.length) weekLines += '\nКанікули (у ці дати пар за розкладом НЕМАЄ): ' + breaks.map(b => `${String(b.n || 'канікули').slice(0, 40)} ${b.f}…${b.t}`).join('; ');
+  else weekLines += '\n(Користувач не вказував періодів канікул. Якщо питає про канікули — скажи, що їх можна додати: Календар/Семестр → «Додати канікули».)';
   const notes = Array.isArray(data.notes) ? data.notes : [];
   const open = notes.filter(n => !n.done);
   const nowTs = Date.now();
@@ -105,7 +109,8 @@ function buildContext(data, name, ctx) {
         let status = '';
         if (n.deadline) {
           const t = new Date(n.deadline).getTime();
-          if (t < nowTs) status = ' [ПРОСТРОЧЕНО]'; else if (t - nowTs < 24 * 3600 * 1000) status = ' [дедлайн сьогодні/завтра]';
+          if (!Number.isFinite(t)) status = '';
+          else if (t < nowTs) status = ' [ПРОСТРОЧЕНО]'; else if (t - nowTs < 24 * 3600 * 1000) status = ' [дедлайн сьогодні/завтра]';
         }
         const att = Array.isArray(n.attachments) && n.attachments.length ? ' 📎' + n.attachments.map(a => `${String(a.name).slice(0, 40)}(fileId=${a.id})`).join(',') : '';
         return `- id=${n.id} :: ${String(n.text || '').slice(0, 200)}${n.deadline ? ' (дедлайн: ' + n.deadline.replace('T', ' ') + ')' : ''}${status}${att}`;
@@ -164,7 +169,7 @@ ${healthBlock}${cfg.quotesTool ? `\nУ запасі цитат користув�
 - Інструменти, що щось змінюють (add_note, mark_note_done, update_note, delete_note, set_saturday_override, health_*, save_quotes, delete_quote, save_files_to_note), викликай ЛИШЕ коли користувач явно про це просить. На питання, роздуми й «що думаєш» відповідай текстом без інструментів. Якщо в історії є «Попередню дію скасовано» — не повторюй її без нового прямого прохання.
 - Якщо не впевнений, чого саме хоче користувач, або не вистачає даних (дата, предмет) — коротко перепитай, а не вгадуй.
 - Мова відповіді — мова користувача (за замовчуванням українська; якщо пише російською — російською).
-- Відповідай повно й по суті, без обривів і води. Порівняння, розклади, плани, графіки подавай markdown-ТАБЛИЦЯМИ; списки — для переліків; код — у блоках. Не використовуй HTML-теги (зокрема <br>): для переносу всередині клітинки таблиці став « · » або «; ».
+- Відповідай повно й по суті, без обривів і води. Порівняння, розклади, плани, графіки подавай markdown-ТАБЛИЦЯМИ; списки — для переліків; код — у блоках. Не стверджуй, що щось додано чи змінено, якщо інструмент не повернув ok саме для цього (update_note/delete_note лише ставлять дію в чергу на підтвердження користувача). Не використовуй HTML-теги (зокрема <br>): для переносу всередині клітинки таблиці став « · » або «; ».
 - Не вигадуй факти. Для актуальних даних (новини, ціни, «хто зараз…», точні цитати) ${acc.webSearch ? 'спочатку виклич web_search, за потреби fetch_url, і вкажи джерела посиланнями' : 'скажи, що доступу до інтернету немає'}.
 - Час закінчення пари бери лише з розкладу вище.
 - Дії роби інструментами: нотатки (add_note/mark_note_done/update_note/delete_note), субота (set_saturday_override), здоров’я (health_*), цитати (save_quotes/delete_quote), файли (save_files_to_note/read_note_file). Підтвердження для delete/update запитає сам застосунок.
@@ -190,6 +195,7 @@ async function execTool(ctx, name, args) {
     case 'add_note': {
       const text = cleanText(args.text, 4000);
       if (!text) return 'error: empty text';
+      if (args.deadline && !validDeadline(args.deadline)) return 'error: дедлайн некоректний (потрібен формат РРРР-ММ-ДДTГГ:ХХ, рік 2000–2100). Нічого не збережено — попроси користувача уточнити дату і час.';
       const note = { id: crypto.randomUUID(), text, deadline: validDeadline(args.deadline), done: false, createdAt: Date.now(), link: '', attachments: [] };
       await atomicUpdateJSON(key, ctx.data, cur => ({ ...cur, notes: [...(Array.isArray(cur.notes) ? cur.notes : []), note], updatedAt: Date.now() }), { store: s });
       ctx.changed.data = true; return `ok, created note id=${note.id}`;
@@ -296,9 +302,17 @@ async function execTool(ctx, name, args) {
       if (!ctx.acc.files) return 'error: files disabled';
       if (!ctx.files.length) return 'error: no files attached to this message';
       let noteId = cleanText(args.noteId, 120);
+      let textNote = '';
       if (noteId) {
         const fresh = await s.get(key, { type: 'json', consistency: 'strong' }).catch(() => null);
         if (!(fresh?.notes || []).some(n => n.id === noteId)) return 'error: note not found';
+        // text for an EXISTING note is appended (additive), never silently dropped
+        const extra = cleanText(args.text, 4000);
+        if (extra) {
+          await atomicUpdateJSON(key, ctx.data, cur => ({ ...cur, notes: (Array.isArray(cur.notes) ? cur.notes : []).map(n => n.id === noteId ? { ...n, text: cleanText((n.text ? n.text + '\n' : '') + extra, 4000) } : n), updatedAt: Date.now() }), { store: s });
+          ctx.changed.data = true; textNote = '; текст дописано в кінець нотатки';
+        } else textNote = '; текст нотатки не змінювався';
+        if (args.deadline) textNote += '; дедлайн НЕ змінено (для цього потрібен update_note з підтвердженням)';
       } else {
         noteId = crypto.randomUUID();
         const text = cleanText(args.text, 4000) || ('Файли: ' + ctx.files.map(f => f.name).join(', ')).slice(0, 300);
@@ -307,7 +321,7 @@ async function execTool(ctx, name, args) {
         ctx.changed.data = true;
       }
       ctx.fileUpload = { noteId };
-      return `ok, noteId=${noteId}; застосунок сам завантажить ${ctx.files.length} файл(ів) у цю нотатку після відповіді`;
+      return `ok, noteId=${noteId}${textNote}; застосунок сам завантажить ${ctx.files.length} файл(ів) у цю нотатку після відповіді`;
     }
     case 'read_note_file': {
       if (!ctx.acc.files) return 'error: files disabled';
@@ -485,6 +499,7 @@ exports.handler = async (event) => {
           toolsUsed.push(toolName);
           if (RISKY_TOOLS.has(toolName)) {
             const safeArgs = { noteId: cleanText(args.noteId, 120) || undefined, text: args.text ? cleanText(args.text, 4000) : undefined, deadline: args.deadline ? cleanText(args.deadline, 20) : undefined, date: args.date ? cleanText(args.date, 10) : undefined };
+            if (toolName === 'update_note' && args.deadline && !validDeadline(args.deadline)) { messages.push({ role: 'tool', tool_call_id: tc.id, content: 'error: дедлайн некоректний (потрібен формат РРРР-ММ-ДДTГГ:ХХ, рік 2000–2100). Нічого не збережено — попроси користувача уточнити дату і час.' }); continue; }
             const confirmId = crypto.randomBytes(16).toString('hex');
             await s.setJSON(`ai-confirm:${sess.userId}:${confirmId}`, { tool: toolName, args: safeArgs, expiresAt: Date.now() + 10 * 60 * 1000 });
             pending.push({ summary: pendingSummary(toolName, args, data), action: { tool: toolName, confirmId } });

@@ -182,3 +182,92 @@
 .bt-empty .bt-lnk{margin:0;white-space:nowrap}
 .bento:not(.edit){grid-auto-flow:dense}
 .bento:not(.edit) .bt-msg{grid-row:span 2!important}
+
+/* ═════════ v4: «розумна» підказка ═════════ */
+.bt-nudge{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:12px 14px 12px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--nc,var(--accent)) 38%,var(--border));background:linear-gradient(90deg,color-mix(in srgb,var(--nc,var(--accent)) 14%,transparent),color-mix(in srgb,var(--text) 3%,transparent));animation:ndgIn .5s var(--p-ease) both}
+.bt-nudge.warn{--nc:var(--warn,#f59e0b)}.bt-nudge.danger{--nc:var(--danger,#ef4444)}.bt-nudge.ok{--nc:var(--success,#22c55e)}
+.ndg-i{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;color:var(--nc,var(--accent));background:color-mix(in srgb,var(--nc,var(--accent)) 16%,transparent)}
+.ndg-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ndg-t b{font-size:14.5px;font-weight:600;line-height:1.3}
+.ndg-t span{font-size:12.5px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ndg-b{flex:none;display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:11px;border:1px solid var(--nc,var(--accent));background:var(--nc,var(--accent));color:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;text-decoration:none;transition:filter .2s,transform .12s}
+.ndg-b:hover{filter:brightness(1.1)}.ndg-b:active{transform:scale(.97)}
+.ndg-x{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:0;background:none;color:var(--text3);cursor:pointer}
+.ndg-x:hover{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
+@keyframes ndgIn{from{opacity:0;transform:translateY(-6px)}}
+@media (max-width:820px){.bt-nudge{padding:10px 12px;gap:10px}.ndg-t span{white-space:normal}.ndg-i{width:34px;height:34px}}
+@media (prefers-reduced-motion:reduce){.bt-nudge{animation:none}}
+.bt-nudge.warn .ndg-b{color:#1c1300}
+
+/* ═════════ v5: налаштування + авто-підйом ═════════ */
+.vp-sw{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 4%,transparent);font-size:13px;line-height:1.3;cursor:pointer}
+.vp-sw input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.sec-title{margin:26px 0 10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);scroll-margin-top:76px}
+.sec-title.danger{color:var(--danger,#ef4444)}
+.sec-card{border-radius:18px;border:1px solid color-mix(in srgb,var(--text) 9%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--text) 3%,var(--bg2,var(--bg))),var(--bg2,var(--bg)));box-shadow:inset 0 1px 0 var(--p-hi);overflow:hidden}
+.sec-row{padding:14px 18px;transition:background-color .2s}
+.sec-row+.sec-row{border-top:1px solid color-mix(in srgb,var(--text) 7%,var(--border))}
+.sec-row .sec-info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}
+.sec-row .sec-info>*{grid-column:1/-1}
+.sec-row .sec-info>.sec-label,.sec-row .sec-info>.sec-sub{grid-column:1}
+.sec-row .sec-info>.tog{grid-column:2;grid-row:1/span 2;margin:0!important;justify-self:end}
+.tog:not(.custom) .tog-label{display:none}
+.theme-grid{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:10px}
+.theme-btn{font-size:0!important;width:40px;height:40px;padding:0!important;border-radius:50%;display:grid;place-items:center;background:none;border:2px solid transparent;transition:border-color .2s,transform .15s}
+.theme-btn .theme-dot{width:26px;height:26px;margin:0}
+.theme-btn:hover{transform:scale(1.08)}.theme-btn.active{border-color:var(--text)}
+.set-nav{display:flex;flex-direction:column;gap:2px;padding:4px 0}
+.set-search{width:100%;height:40px;margin-bottom:10px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 4%,transparent);color:var(--text);font:inherit;font-size:13.5px}
+.set-search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.set-grp{margin:12px 8px 4px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text3)}
+.set-nav a{display:block;padding:8px 12px;border-radius:10px;color:var(--text2);text-decoration:none;font-size:14px;transition:background-color .2s,color .2s}
+.set-nav a:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text)}
+@media (min-width:1000px){
+  #tab-settings{display:grid;grid-template-columns:230px minmax(0,740px);column-gap:36px;justify-content:center;align-items:start;max-width:1100px!important}
+  #tab-settings>*{grid-column:2}
+  #tab-settings>.set-nav{grid-column:1;grid-row:1/span 60;position:sticky;top:76px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}
+}
+@media (max-width:999px){
+  .set-nav{flex-direction:row;overflow-x:auto;gap:6px;position:sticky;top:0;z-index:5;padding:8px 0;background:var(--bg);scrollbar-width:none}
+  .set-nav::-webkit-scrollbar{display:none}
+  .set-search{display:none}.set-grp{display:none}
+  .set-nav a{white-space:nowrap;border:1px solid var(--border);border-radius:999px;padding:7px 14px;font-size:13px}
+}
+
+#tab-settings .set-search{-webkit-appearance:none;appearance:none;box-sizing:border-box;height:42px!important;padding:0 14px!important;font-size:14px!important;border-radius:12px!important;margin:0 0 6px!important}
+@media (max-width:999px){.set-nav{margin:0 -4px}}
+
+/* переключатель з власною підписью («Показувати секунди») — окремий рядок на всю ширину */
+.sec-row .sec-info>.tog.custom{grid-column:1/-1;grid-row:auto;justify-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 0!important;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--text) 7%,var(--border))}
+.tog.custom .tog-label{font-size:13.5px;color:var(--text2)}
+
+/* v6: групи нотаток */
+.ngrp{margin:22px 0 8px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text3)}
+.ngrp:first-of-type{margin-top:6px}
+.ngrp.hot{color:var(--warn,#f59e0b)}
+.lec-card svg{display:block;margin:0 auto 14px}
+
+.bad-date{outline:2px solid var(--danger,#ef4444)!important;outline-offset:1px;animation:badDate .5s}
+@keyframes badDate{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.bad-date{animation:none}}
+
+/* ═════════ v7: канікули, файли у списку заміток ═════════ */
+.cal-day.vac{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--success,#22c55e) 9%,transparent) 0 6px,transparent 6px 12px)}
+.cal-day.vac .cal-day-num{color:var(--success,#22c55e)}
+.nfiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nfile{display:inline-flex;align-items:stretch;border-radius:10px;overflow:hidden;border:1px solid color-mix(in srgb,var(--text) 12%,var(--border));background:color-mix(in srgb,var(--text) 4%,transparent);max-width:100%}
+.nfile button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--text2);font:inherit;font-size:12px;padding:6px 10px;cursor:pointer;min-height:32px;transition:background-color .2s,color .2s}
+.nfile button:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text)}
+.nfile .nf-open{min-width:0}.nfile .nf-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.nfile small{color:var(--text3);font-size:11px}
+.nfile .nf-dl{border-left:1px solid color-mix(in srgb,var(--text) 10%,var(--border));padding:6px 9px}
+.st-brk{display:grid;gap:6px;margin-top:10px;padding:10px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 3%,transparent)}
+.st-brk-d{display:flex;align-items:center;gap:6px}.st-brk-d input{flex:1;min-width:0}
+.st-brk-x{flex:none;width:34px;height:34px;border-radius:9px;border:1px solid color-mix(in srgb,var(--danger,#ef4444) 40%,var(--border));background:none;color:var(--danger,#ef4444);cursor:pointer}
+
+.bt-ph{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-brk-d .fi{height:40px}
+
+/* v8: попередження про некоректну дату в нотатці */
+.dwarn{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--warn,#f59e0b) 55%,var(--border));background:color-mix(in srgb,var(--warn,#f59e0b) 13%,transparent);color:var(--warn,#f59e0b);font-size:12.5px;font-weight:600;cursor:pointer}
+.dwarn:hover{background:color-mix(in srgb,var(--warn,#f59e0b) 20%,transparent)}

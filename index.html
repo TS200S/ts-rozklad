@@ -334,7 +334,7 @@ if('serviceWorker' in navigator){
     <div class="mhandle"></div>
     <div class="mtitle" id="notes-mtitle">Нова нотатка</div>
     <div class="fw"><div class="fl">Текст</div><textarea class="fi" id="nf-text" rows="3" placeholder="Що потрібно зробити..." style="resize:vertical;font-family:var(--font)"></textarea></div>
-    <div class="fw"><div class="fl">Дедлайн (необов'язково)</div><input class="fi" id="nf-deadline" type="datetime-local"></div>
+    <div class="fw"><div class="fl">Дедлайн (необов'язково)</div><input class="fi" id="nf-deadline" type="datetime-local" min="2000-01-01T00:00" max="2100-12-31T23:59" oninput="var e=document.getElementById('nf-dl-err');if(e)e.style.display='none'"><div id="nf-dl-err" role="alert" style="display:none;margin-top:6px;font-size:12px;color:var(--danger)">Вкажи справжню дату (рік від 2000 до 2100).</div></div>
     <div class="fw"><div class="fl">Файли</div><input class="fi" id="nf-files" type="file" multiple accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"><div id="nf-attachments" style="font-size:11px;color:var(--text3);margin-top:6px"></div></div>
     <div class="mbtns">
       <button class="mbdel hidden" id="notes-btn-del" onclick="deleteNote()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>

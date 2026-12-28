@@ -100,6 +100,8 @@ async function processUser(s, userId, dayIdx, curMins, dateKey) {
   let slots = data.schedule?.[effDayIdx] || data.schedule?.[String(effDayIdx)] || [];
   const oneOff = Array.isArray(data.oneOffLessons) ? data.oneOffLessons.filter(x => x && x.date === dateKey) : [];
   slots = slots.concat(oneOff.map(x => ({ ...x, _oneOff: true })));
+  // Канікули: жодних нагадувань про пари
+  if ((data.cfg?.semester?.breaks || []).some(b => b && b.f <= dateKey && dateKey <= b.t)) slots = [];
 
   const reminders = [];
   for (const sl of slots) {

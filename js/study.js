@@ -45,12 +45,18 @@ window.studyAddPts=()=>{const t=$('sp-t').value.trim().slice(0,100),v=Number($('
 window.studyAddAbs=()=>{const d=$('sa-d').value||today(),n=Number($('sa-n').value)||1,r=$('sa-r').value.trim().slice(0,120);study.abs.push({id:uid(),s:cur,d,n,r});saveStudy();haptic();toast('✅ Пропуск записано');studyDraw();refresh()};
 window.studyDel=(k,id)=>{study[k]=study[k].filter(x=>x.id!==id);saveStudy();studyDraw();refresh()};
 /* ---------- semester countdown ---------- */
-const dleft=ds=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||''))return null;const a=new Date();a.setHours(0,0,0,0);const [y,m,d]=ds.split('-').map(Number);return Math.round((new Date(y,m-1,d)-a)/864e5)};
+const dleft=ds=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||'')||+ds.slice(0,4)<2000||+ds.slice(0,4)>2100)return null;const a=new Date();a.setHours(0,0,0,0);const [y,m,d]=ds.split('-').map(Number);return Math.round((new Date(y,m-1,d)-a)/864e5)};
 const dword=n=>n+' '+pluralUk(Math.abs(n),'день','дні','днів');
 window.semOpen=()=>{const S=cfg.semester||{};$('study-body').innerHTML=`<div class="mtitle">Семестр</div><div class="hint2">Вкажи дати, і на головній з’являться відлік і прогрес.</div>
   <div class="st-grid" style="grid-template-columns:1fr"><label>Початок семестру<input id="sm-s" type="date" value="${esc(S.start||'')}"></label><label>Початок сесії / кінець семестру<input id="sm-e" type="date" value="${esc(S.session||'')}"></label><label>Початок канікул<input id="sm-h" type="date" value="${esc(S.holidays||'')}"></label></div>
-  <div class="mbtns"><button class="mbcancel" onclick="studyClose()">Скасувати</button><button class="mbsave" onclick="semSave()">Зберегти</button></div>`;ov.classList.remove('hidden')};
-window.semSave=()=>{const g=id=>/^\d{4}-\d{2}-\d{2}$/.test($(id).value)?$(id).value:'';cfg.semester={start:g('sm-s'),session:g('sm-e'),holidays:g('sm-h')};saveCfg();studyClose();refresh();toast('✅ Дати збережено')};
+  <div class="hint2" style="margin-top:14px">Канікули (зимові, весняні…): у ці дні сайт, ІІ й нагадування не показують пари.</div><div id="sm-brk"></div><button class="mbcancel" style="margin-top:8px;width:100%" onclick="semBrkAdd()">+ Додати канікули</button>
+  <div class="mbtns"><button class="mbcancel" onclick="studyClose()">Скасувати</button><button class="mbsave" onclick="semSave()">Зберегти</button></div>`;ov.classList.remove('hidden');window._brk=((cfg.semester||{}).breaks||[]).map(x=>({...x}));semBrkDraw()};
+window.semBrkDraw=()=>{const el=$('sm-brk');if(!el)return;el.innerHTML=(window._brk||[]).map((x,i)=>`<div class="st-brk"><input class="fi" data-k="n" data-i="${i}" placeholder="Назва (зимові канікули)" maxlength="40" value="${esc(x.n||'')}"><div class="st-brk-d"><input class="fi" type="date" data-k="f" data-i="${i}" value="${esc(x.f||'')}" aria-label="Початок"><span>—</span><input class="fi" type="date" data-k="t" data-i="${i}" value="${esc(x.t||'')}" aria-label="Кінець"><button type="button" class="st-brk-x" aria-label="Прибрати період" onclick="semBrkDel(${i})">✕</button></div></div>`).join('')};
+window.semBrkSync=()=>{document.querySelectorAll('#sm-brk [data-k]').forEach(i=>{const b=window._brk[+i.dataset.i];if(b)b[i.dataset.k]=i.value})};
+window.semBrkAdd=()=>{semBrkSync();if((window._brk||[]).length>=8)return;(window._brk=window._brk||[]).push({n:'',f:'',t:''});semBrkDraw()};
+window.semBrkDel=i=>{semBrkSync();window._brk.splice(i,1);semBrkDraw()};
+window.semBrkCollect=()=>{semBrkSync();let bad=0;const ok=[];(window._brk||[]).forEach(b=>{const f=/^\d{4}-\d{2}-\d{2}$/,y=v=>+String(v).slice(0,4);if(f.test(b.f)&&f.test(b.t)&&b.f<=b.t&&y(b.f)>=2000&&y(b.t)<=2100)ok.push({n:String(b.n||'').trim().slice(0,40),f:b.f,t:b.t});else if(b.f||b.t||b.n)bad++});return{ok,bad}};
+window.semSave=()=>{const g=id=>/^\d{4}-\d{2}-\d{2}$/.test($(id).value)?$(id).value:'';const brk=semBrkCollect();cfg.semester={start:g('sm-s'),session:g('sm-e'),holidays:g('sm-h'),breaks:brk.ok};setTimeout(()=>{if(window.sendScheduleToSW)sendScheduleToSW()},0);if(brk.bad)toast('⚠️ '+brk.bad+' період(и) канікул пропущено: перевір дати');saveCfg();studyClose();refresh();toast('✅ Дати збережено')};
 /* ---------- bento tiles ---------- */
 BT_REG.study={n:'Успішність / Пропуски',min:[3,2],html:()=>{const rows=subjects.map(s=>({s,S:stats(s.id)})).filter(r=>r.S.items||r.S.ab);
   const V=rows.reduce((n,r)=>n+r.S.v,0),M=rows.reduce((n,r)=>n+r.S.m,0),AB=study.abs.reduce((n,x)=>n+(x.n||1),0);
@@ -59,7 +65,7 @@ BT_REG.semester={n:'До сесії / канікул',min:[3,2],html:()=>{const 
   if(ds==null&&dh==null)return`<h2>Семестр</h2><div class="bt-mu">Задай дати сесії та канікул, і тут з’явиться відлік.</div><button class="btn-b" style="margin-top:12px" onclick="semOpen()">Задати дати</button>`;
   const st=S.start?dleft(S.start):null,endD=dh!=null?dh:ds,span=(st!=null&&endD!=null)?(endD-st):0;
   /* фази: навчання -> сесія -> канікули. Прогрес — по всьому семестру (початок → канікули), а віха «сесія» — позначка на смузі */
-  const done=dh!=null&&dh<=0, inSes=!done&&ds!=null&&ds<=0, phase=done?'Канікули':inSes?'Сесія':'Навчання';
+  const done=dh!=null&&dh<=0, inSes=!done&&ds!=null&&ds<=0, phase=vacInfo()?vacInfo().name:done?'Канікули':inSes?'Сесія':'Навчання';
   const pr=done?100:span>0?cl(Math.round(-st/span*100),0,100):(inSes?100:0);
   const mark=(span>0&&ds!=null&&dh!=null&&ds>0)?cl(Math.round((ds-st)/span*100),0,100):null;
   const d=n=>Math.abs(n)+' '+pluralUk(Math.abs(n),'день','дні','днів');

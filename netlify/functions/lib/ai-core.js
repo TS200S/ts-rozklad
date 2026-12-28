@@ -102,8 +102,11 @@ function sanitizeConfig(input, base = DEFAULT_CONFIG) {
   if (c.disabledMessage !== undefined) out.disabledMessage = String(c.disabledMessage).slice(0, 300) || DEFAULT_CONFIG.disabledMessage;
   for (const k of Object.keys(LIMITS)) {
     if (c[k] === undefined) continue;
+    // guardThreshold: значення вище допустимого (раніше Math.round робив з 0.8 → 1, і щит нічого не ловив)
+    // вважаємо зіпсованим і повертаємо стандартні 0.8
+    if (k === 'guardThreshold' && Number(c[k]) > LIMITS[k][1]) { out[k] = DEFAULT_CONFIG.guardThreshold; continue; }
     const n = clampNum(c[k], LIMITS[k], base[k]);
-    out[k] = k === 'temperature' ? Math.round(n * 100) / 100 : Math.round(n);
+    out[k] = k === 'temperature' ? Math.round(n * 100) / 100 : k === 'guardThreshold' ? Math.round(n * 1000) / 1000 : Math.round(n);
   }
   return out;
 }
