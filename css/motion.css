@@ -49,3 +49,13 @@ body.anim-bg[data-theme="white"]{animation:none!important}
 [data-theme="white"] .clash b{color:#8a5300}
 /* щоб лампочки не лягали на верхні кнопки */
 body.has-garland .content>div:not(.hidden){padding-top:26px}
+
+/* v27: зручні для пальця кнопки, вузькі телефони */
+#bell-btn{min-width:40px;min-height:40px}
+.ibtn,.lic{display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:38px}
+.hp a{display:inline-flex;align-items:center;min-height:36px}
+.hl-metric{min-width:0}
+@media(max-width:360px){#tab-health .hl-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){#holiday-fx{opacity:.6}}
+body:not(:has(#tab-today:not(.hidden))) #ny-btn{display:none}
+#tab-today .bt-bar2 .chip,#tab-today .bt-bar2 button{min-height:32px}

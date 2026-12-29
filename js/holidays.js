@@ -194,12 +194,19 @@
     ctx.globalAlpha = 0.85; ctx.strokeStyle = 'rgba(60,110,80,.9)'; ctx.lineWidth = 1.4; ctx.beginPath();
     for (let x = 0; x <= W; x += 6) { x ? ctx.lineTo(x, sag(x)) : ctx.moveTo(x, sag(x)); }
     ctx.stroke();
-    for (let i = 0; i < n; i++) { const x = (i + 0.5) * seg, y = sag(x) + 4, on = 0.5 + 0.5 * Math.abs(Math.sin(t / 650 + i * 1.3)); ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = 0.25 * on; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.283); ctx.fill(); ctx.globalAlpha = 0.5 + 0.5 * on; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 6.283); ctx.fill(); }
+    for (let i = 0; i < n * 2; i++) {
+      const x = (i + 0.5) * seg / 2, y = sag(x), col = cols[i % cols.length];
+      const on = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t / 420 - i * 0.7), 2);
+      const glow = ctx.createRadialGradient(x, y + 7, 0, x, y + 7, 13); glow.addColorStop(0, col); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.45 * on; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y + 7, 13, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = '#3d5a48'; ctx.fillRect(x - 2, y, 4, 3);
+      ctx.globalAlpha = 0.55 + 0.45 * on; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y + 7, 3, 4.6, 0, 0, 7); ctx.fill();
+    }
     ctx.restore();
   }
   function frame(ts) {
     raf = requestAnimationFrame(frame);
-    if (hidden || !cur) return;
+    if (hidden || !cur || document.body.classList.contains('ny-open')) return;
     if (ts - last < 33) return;                            // ~30 fps cap
     const dt = Math.min(0.1, (ts - last) / 1000 || 0.033); last = ts;
     const t0 = performance.now();

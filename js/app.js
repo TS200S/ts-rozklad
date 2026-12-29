@@ -1977,7 +1977,7 @@ async function sendAiChat(override){
   aiBusy=true;renderAiChatList();aiAvatarState('thinking');
   const statusEl=document.getElementById('ai-chat-status');if(statusEl)statusEl.textContent='думає…';
   try{
-    const filesMeta=await Promise.all(files.map(async f=>({name:f.name,mime:f.type,size:f.size,text:aiIsText(f)?await f.slice(0,60000).text():''})));
+    const filesMeta=await Promise.all(files.map(async f=>({name:f.name,mime:f.type,size:f.size,text:await aiReadText(f)})));
     const saveToNotes=files.length>0&&document.getElementById('ai-save-notes')?.checked!==false;
     const r=await fetch('/.netlify/functions/ai-chat',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({message:text||'Подивись на прикріплені файли.',history:hist,files:filesMeta,saveToNotes})});
     const d=await r.json().catch(()=>({}));

@@ -1,4 +1,4 @@
-const CACHE = 'ts-daily-v20';
+const CACHE = 'ts-daily-v32';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -11,6 +11,12 @@ const STATIC_ASSETS = [
   '/css/login.css',
   '/css/motion.css',
   '/js/login.js',
+  '/js/aifiles.js',
+  '/js/newyear.js',
+  '/js/recap.js',
+  '/js/dotfont.js',
+  '/js/star.js',
+  '/css/newyear.css',
   '/js/app.js',
   '/js/sync-core.js',
   '/js/sync-client.js',

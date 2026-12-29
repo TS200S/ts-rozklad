@@ -426,7 +426,7 @@ exports.handler = async (event) => {
       let budget = 24000;
       userContent += '\n\n[Прикріплені файли]\n' + files.map((f, i) => {
         const t = f.text && budget > 0 ? f.text.slice(0, budget) : ''; budget -= t.length;
-        return `#${i + 1} ${f.name} (${f.mime || '?'}, ${Math.round(f.size / 1024)} КБ)${t ? '\nВміст:\n"""\n' + t + '\n"""' : '\n(вміст ІІ недоступний — не текстовий файл)'}`;
+        return `#${i + 1} ${f.name} (${f.mime || '?'}, ${Math.round(f.size / 1024)} КБ)${t ? '\nВміст' + (t.length < f.text.length || f.text.length >= 12000 ? ' (лише початок файлу, далі обрізано)' : '') + ':\n"""\n' + t + '\n"""' : '\n(текст із цього файлу отримати не вдалося)'}`;
       }).join('\n');
     }
 
