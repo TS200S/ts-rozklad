@@ -38,8 +38,6 @@ exports.handler = async (event) => {
     if (action === 'request') {
       const { email } = body;
       if (!email) return generic;
-      const weak = weakPassword(newPassword, '', email);
-      if (weak) return { statusCode: 400, body: JSON.stringify({ error: weak }) };
       const mail = String(email).trim().toLowerCase();
 
       const emailRecord = await s.get(`email:${mail}`, { type: 'json' }).catch(() => null);
@@ -79,6 +77,8 @@ exports.handler = async (event) => {
       if (String(newPassword).length < 8 || String(newPassword).length > 128) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Пароль має містити від 8 до 128 символів' }) };
       }
+      const weak = weakPassword(newPassword, '', String(email));
+      if (weak) return { statusCode: 400, body: JSON.stringify({ error: weak }) };
       const mail = String(email).trim().toLowerCase();
       const pending = await s.get(`pending-reset:${mail}`, { type: 'json' }).catch(() => null);
       if (!pending) {
