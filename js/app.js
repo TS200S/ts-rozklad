@@ -32,7 +32,13 @@ function dlTs(v){if(!v)return null;const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d
 function vacInfo(ds){const S=cfg.semester||{},d=ds||dayKey();
   for(const b of (S.breaks||[])){if(b&&/^\d{4}-\d{2}-\d{2}$/.test(b.f)&&/^\d{4}-\d{2}-\d{2}$/.test(b.t)&&b.f<=d&&d<=b.t){
     return{name:b.n||'Канікули',from:b.f,to:b.t,left:Math.round((new Date(b.t+'T00:00:00')-new Date(d+'T00:00:00'))/864e5)}}}
+  if(semEnded(S,d))return{name:'Канікули',from:S.holidays,semEnd:true};
   return null}
+/* Семестр завершено: дата канікул настала і новий семестр ще не почався */
+function semEnded(S,d){const re=/^\d{4}-\d{2}-\d{2}$/;if(!re.test(S.holidays||'')||d<S.holidays)return false;return!(re.test(S.start||'')&&S.start>S.holidays&&d>=S.start)}
+/* Єдине правило, які пари є в конкретний день. Після кінця семестру лишаються тільки разові (перескладання тощо) */
+function daySlots(ds,idx){const v=vacInfo(ds);if(v&&!v.semEnd)return[];
+  return[...(v?[]:(schedule[effIdx(idx,ds)]||[])),...oneOffLessons.filter(x=>x.date===ds)].sort((a,b)=>t2m(a.time)-t2m(b.time))}
 /* Некоректну дату НЕ ховаємо мовчки: лишаємо попередження (до виправлення), показуємо повідомлення, чіп у нотатці й підказку на «Сьогодні» */
 const DW_KEY='ts_datewarn';
 function dwGet(){try{const v=JSON.parse(localStorage.getItem(DW_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}}
@@ -158,7 +164,7 @@ function pickDailyMessage(){
     if(avg<6)return{icon:'😴',title:'Мало сну',text:'Останні дні сну було менше 6 годин — спробуй лягти трохи раніше.'};
   }
   const di=todayIdx(),sdi=effIdx(di,new Date().toISOString().slice(0,10));
-  const todaySlots=(schedule[sdi]||[]).length;
+  const todaySlots=daySlots(dayKey(),di).length;
   if(todaySlots>=5)return{icon:'🔥',title:'Насичений день',text:`Сьогодні ${todaySlots} пар — не забувай про перерви й воду.`};
   const seed=new Date().toISOString().slice(0,10).split('-').reduce((a,c)=>a+Number(c),0);
   const qq=pickQuote();
@@ -352,8 +358,9 @@ function renderWeek(){
   DAYS.forEach((day,dayI)=>{
     const isT=di===dayI,wknd=isWeekend(dayI);
     h+=`<section class="wday${isT?' today':''}${wknd?' wknd':''}"><div class="dhdr"><div class="ddot ${isT?'t':''}"></div><div class="dname ${isT?'t':''} ${wknd&&!isT?'weekend':''}">${day}</div></div>`;
-    const slots=[...(schedule[dayI]||[]),...oneOffLessons.filter(x=>{const d=new Date(); const js=dayI<5?dayI+1:dayI===5?6:0; const diff=(js-d.getDay()+7)%7; const dd=new Date(d); dd.setDate(d.getDate()+diff); return x.date===dd.toISOString().slice(0,10);})].sort((a,b)=>t2m(a.time)-t2m(b.time));
-    if(!slots.length){h+=`<div style="font-size:12px;color:var(--text4);padding-left:15px;margin-bottom:8px;font-weight:600">${wknd?'Вихідний':'Пар немає'}</div>`;}
+    const nd=new Date();nd.setDate(nd.getDate()+(((dayI+1)%7)-nd.getDay()+7)%7);const nds=dayKey(nd),vac=vacInfo(nds);
+    const slots=vac?daySlots(nds,dayI):[...(schedule[dayI]||[]),...oneOffLessons.filter(x=>x.date===nds)].sort((a,b)=>t2m(a.time)-t2m(b.time));
+    if(!slots.length){h+=`<div style="font-size:12px;color:var(--text4);padding-left:15px;margin-bottom:8px;font-weight:600">${vac?'Канікули, пар немає':wknd?'Вихідний':'Пар немає'}</div>`;}
     else slots.forEach((sl,i)=>{
       const subj=getSubj(sl.subjId),isDone=isT&&stat(sl,nm)==='done';
       h+=`<div class="card lcard ${isDone?'done':''}" style="border-left:3px solid ${subj.color}">
@@ -380,11 +387,12 @@ function renderAll(q=''){
       const slots=(schedule[dayI]||[]).filter(sl=>!ql||(()=>{const s=getSubj(sl.subjId);return s.name.toLowerCase().includes(ql)||(s.teacher&&s.teacher.toLowerCase().includes(ql));})());
       if(!slots.length)return;cnt+=slots.length;
       const wknd=isWeekend(dayI);
-      h+=`<div class="dhdr"><div class="ddot"></div><div class="dname ${wknd?'weekend':''}">${day}${wknd?' 🌴':''}</div></div>`;
+      h+=`<section class="aday"><div class="dhdr"><div class="ddot"></div><div class="dname ${wknd?'weekend':''}">${day}${wknd?' 🌴':''}</div></div>`;
       slots.forEach((sl,i)=>{
         const subj=getSubj(sl.subjId),key=dayI+'-'+i,open=expandedItems.has(key);
         h+=`<div class="aitem-wrap"><div class="aitem-head" onclick="toggleExp('${key}')"><div style="width:8px;height:8px;border-radius:50%;background:${subj.color};flex-shrink:0"></div><div class="abadge">${m2t(t2m(sl.time))}</div><div style="flex:1;min-width:0"><div class="aname">${esc(subj.name)}</div><div class="ameta">${typeIcon(sl.type)} ${TYPE_LABELS[sl.type||'other']}</div></div><div style="color:var(--text4);font-size:11px">${open?ico('chevUp',14):ico('chevDown',14)}</div></div>${open?expandedBody(subj,sl):''}</div>`;
       });
+      h+='</section>';
     });
     if(!cnt)h+=`<div class="nores">😶 Нічого не знайдено</div>`;
   } else {
@@ -403,7 +411,12 @@ function renderAll(q=''){
 function expandedBody(subj,sl){
   return `<div class="aitem-body" style="padding-top:12px">${subj.teacher?`<div style="font-size:12px;color:var(--text2);margin-bottom:6px;display:flex;align-items:center;gap:5px">${ico('user',13)} ${esc(subj.teacher)}</div>`:''}<div style="font-size:12px;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:4px">${ico('timer',13)} ${m2t(t2m(sl.time))}–${m2t(t2m(sl.time)+sl.duration)} · ${typeIcon(sl.type)} ${TYPE_LABELS[sl.type||'other']}</div><div style="display:flex;gap:7px;flex-wrap:wrap">${subj.link?`<a href="${esc(subj.link)}" target="_blank" class="btn-b">${ico('video',14)} Конференція</a>`:''}${subj.gclass?`<a href="${esc(subj.gclass)}" target="_blank" class="btn-b">${ico('cap',14)} Google Клас</a>`:''}</div></div>`;
 }
-function toggleExp(key){if(expandedItems.has(key))expandedItems.delete(key);else expandedItems.add(key);renderAll(document.getElementById('sinput')?.value||'');}
+function toggleExp(key){const find=()=>document.querySelector(`#tab-all .aitem-head[onclick="toggleExp('${key}')"]`)?.parentElement;
+  const from=find()?.offsetHeight;
+  if(expandedItems.has(key))expandedItems.delete(key);else expandedItems.add(key);renderAll(document.getElementById('sinput')?.value||'');
+  const el=find();if(!el||!from||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const to=el.offsetHeight;if(to===from)return;el.style.overflow='hidden';
+  el.animate([{height:from+'px'},{height:to+'px'}],{duration:450,easing:'cubic-bezier(.45,.05,.25,1)'}).onfinish=()=>el.style.overflow='';}
 
 // ===== SUBJECTS =====
 function renderSubjects(){
@@ -466,7 +479,7 @@ function renderCalendar(){
     const dow=(startDow+d-1)%7; // 0=Mon,5=Sat,6=Sun
     const isWknd=dow>=5;
     const vacD=vacInfo(`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
-    const dots=vacD?[]:(dotsMap[d]||[]);
+    const dots=vacD?daySlots(`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,dow).map(x=>getSubj(x.subjId).color):(dotsMap[d]||[]);
     h+=`<div class="cal-day${vacD?' vac':''}${isToday?' today':''}${isSel?' selected':''}${isWknd?' wknd':''}" onclick="calSelectDay(${d})"${vacD?` title="${esc(vacD.name)}"`:''}>
       <div class="cal-day-num">${d}</div>
       ${dots.length?`<div class="cal-dots">${dots.map(c=>`<div class="cal-dot" style="background:${c}"></div>`).join('')}</div>`:''}
@@ -488,7 +501,7 @@ function renderCalendar(){
     const schedIdx=jsDay===0?6:jsDay-1;
     const dkey=dayKey(jsDate),sdi=effIdx(schedIdx,dkey);
     const vacD=vacInfo(dkey);
-    const slots=vacD?[]:[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===dkey)].sort((p,q)=>t2m(p.time)-t2m(q.time));
+    const slots=daySlots(dkey,schedIdx);
     const dayName=DAYS[schedIdx];
     h+=`<div class="cal-detail">
       <div class="cal-detail-title">${day} ${MONTH_UK[month]} ${year} · ${dayName}</div>`;
@@ -605,6 +618,9 @@ function renderLec(){
 }
 
 // ===== EDIT =====
+/* пари, що починаються раніше, ніж закінчилась попередня (впритул — не перетин) */
+function findOverlaps(list){const s=[...list].sort((a,b)=>t2m(a.time)-t2m(b.time)),out=[];
+  for(let i=0;i<s.length;i++)for(let j=i+1;j<s.length&&t2m(s[j].time)<t2m(s[i].time)+Number(s[i].duration);j++)out.push([s[i],s[j]]);return out}
 function renderEdit(){
   let h=`<div class="edaysel">`;
   DAYS.forEach((d,i)=>{const wknd=isWeekend(i);h+=`<button class="edaybtn ${eday===i?'active':''} ${wknd?'weekend':''}" onclick="setEday(${i})">${DS[i]}${wknd?' 🌴':''}</button>`;});
@@ -615,6 +631,8 @@ function renderEdit(){
     h+=`<div class="ecard"><div style="width:8px;height:8px;border-radius:50%;background:${subj.color};flex-shrink:0"></div><div class="einfo"><div class="ename">${esc(subj.name)}</div><div class="esub">${m2t(t2m(sl.time))} · ${sl.duration} хв · ${typeIcon(sl.type)} ${TYPE_LABELS[sl.type||'other']}</div></div><button class="ibtn" style="color:var(--accent2)" onclick="openEditSlot(${eday},${li})">${ico('edit3',15)}</button><button class="ibtn" style="color:var(--danger)" onclick="qDelSlot(${eday},${li})">${ico('trash',15)}</button></div>`;
   });
   h+=`<button class="addbtn" onclick="openAddSlot(${eday})">+ Додати пару</button>`;
+  const clash=findOverlaps(schedule[eday]||[]);
+  if(clash.length)h+=`<div class="clash" role="status"><b>Пари перетинаються за часом</b>${clash.map(([x,y])=>`<span>${esc(getSubj(x.subjId).name)} (${m2t(t2m(x.time))}–${m2t(t2m(x.time)+x.duration)}) і ${esc(getSubj(y.subjId).name)} (з ${m2t(t2m(y.time))})</span>`).join('')}</div>`;
   const todayStr=new Date().toISOString().slice(0,10); const oo=oneOffLessons.filter(x=>x.date>=todayStr);
   if(oo.length) h+=`<div style="font-size:10px;letter-spacing:2px;color:var(--text4);font-weight:800;text-transform:uppercase;margin:18px 0 9px">Одноразові пари</div>`+oo.map(x=>{const sub=getSubj(x.subjId);return `<div class="ecard"><div style="width:8px;height:8px;border-radius:50%;background:var(--warn);flex-shrink:0"></div><div class="einfo"><div class="ename">${esc(sub.name)}</div><div class="esub">${esc(x.date)} · ${m2t(t2m(x.time))} · ${x.duration} хв</div></div><button class="ibtn" style="color:var(--danger)" onclick="deleteOneOff('${x.id}')">${ico('trash',15)}</button></div>`}).join('');
   document.getElementById('tab-edit').innerHTML=h;
@@ -757,7 +775,7 @@ function checkHealthReminders(){
   if(cfg.breakReminder){
     const{tot:nm}=now();
     const di=todayIdx(),sdi=effIdx(di,new Date().toISOString().slice(0,10));
-    const slots=[...(schedule[sdi]||[])].sort((a,b)=>t2m(a.time)-t2m(b.time));
+    const slots=daySlots(dayKey(),di);
     for(let i=0;i<slots.length-1;i++){
       const endCur=t2m(slots[i].time)+slots[i].duration,startNext=t2m(slots[i+1].time);
       if(nm>=endCur+2&&nm<startNext&&startNext-endCur>=10){
@@ -1221,8 +1239,8 @@ async function submitLoginVerification(){
   try{
     const res=await fetch('/.netlify/functions/verify-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeId:pendingLoginChallenge,code})});
     const data=await res.json();
-    if(!res.ok){errEl.textContent='❌ '+(data.error||'Помилка');btn.disabled=false;btn.textContent='Підтвердити вхід';return;}
-    pendingLoginChallenge=''; onAuthSuccess(data);
+    if(!res.ok){errEl.textContent='❌ '+(data.error||'Помилка');btn.disabled=false;btn.textContent='Підтвердити вхід';window.otpBad&&otpBad('login2-code');return;}
+    pendingLoginChallenge=''; window.otpOk&&await otpOk('login2-code'); onAuthSuccess(data);
   }catch{errEl.textContent='❌ Проблема з мережею, спробуй ще раз';btn.disabled=false;btn.textContent='Підтвердити вхід';}
 }
 
@@ -1279,7 +1297,8 @@ async function submitRegisterVerify(){
     });
     const data=await res.json();
     btn.disabled=false;btn.textContent='Підтвердити';
-    if(!res.ok){errEl.textContent='❌ '+(data.error||'Помилка');return;}
+    if(!res.ok){errEl.textContent='❌ '+(data.error||'Помилка');window.otpBad&&otpBad('reg-code');return;}
+    window.otpOk&&await otpOk('reg-code');
     onAuthSuccess(data);
   }catch(err){
     btn.disabled=false;btn.textContent='Підтвердити';
@@ -1426,8 +1445,9 @@ async function verifyAccountEmail(){
     });
     const data=await res.json();
     btn.disabled=false;btn.textContent='Підтвердити email';
-    if(!res.ok){errEl.textContent='❌ '+(data.error||'Помилка');return;}
+    if(!res.ok){errEl.textContent='❌ '+(data.error||'Помилка');window.otpBad&&otpBad('account-email-code');return;}
 
+    window.otpOk&&await otpOk('account-email-code');
     localStorage.setItem('ts_email',data.email);
     closeEmailSetup();
     alert('✅ Email підтверджено!');
@@ -1646,7 +1666,7 @@ function sendScheduleToSW(){
   const di=todayIdx(),key=dayKey();
   const sdi=effIdx(di,key);
   /* канікули: локальний планувальник не нагадує; у дату беремо ЛОКАЛЬНУ (раніше UTC), і враховуємо разові пари */
-  const src=vacInfo(key)?[]:[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===key)];
+  const src=daySlots(key,di);
   const slots=src.map(sl=>{
     const s=getSubj(sl.subjId);
     return{time:sl.time,name:s.name,teacher:s.teacher||'',notif10:cfg.notif10!==false,notif5:cfg.notif5!==false};

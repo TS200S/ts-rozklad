@@ -108,6 +108,9 @@ tr.click{cursor:pointer;transition:background-color .15s}tr.click:hover{backgrou
  #toasts{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;left:12px;right:12px;align-items:stretch}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.app{align-content:start}
+@media(max-width:820px){.app{grid-template-rows:auto 1fr}}
+#aud-q,#aud-g{background:var(--bg3);color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 12px;height:42px;font:inherit;font-size:14px}
 </style>
 </head>
 <body>
@@ -220,7 +223,8 @@ function activityLabel(type){const m={login:'Вхід', 'login-failed':'Невд
 const ALERT_INFO={
  'login-failed':{t:'Невдалий вхід',lvl:'warn',h:'Хтось ввів невірний пароль. Якщо це ти помилився, усе гаразд. Багато спроб поспіль можуть означати підбір пароля: тоді зміни пароль або заблокуй IP.'},
  'session-security-rejected':{t:'Запит відхилено системою безпеки',lvl:'bad',h:'Сесію спробували використати з іншого пристрою чи середовища, і сервер її відхилив. Перевір сесії цього користувача.'},
- 'session-ip-change':{t:'Змінився IP у сесії',lvl:'warn',h:'Зазвичай це перемикання між Wi‑Fi і мобільним інтернетом. Насторожись, лише якщо користувач мережу не змінював.'},
+ 'session-browser-change':{t:'Браузер у сесії змінився',lvl:'ok',h:'Той самий пристрій, але браузер представляється інакше: оновився або увімкнули «Сайт для ПК». Сесія лишається.'},
+'session-ip-change':{t:'Змінився IP у сесії',lvl:'warn',h:'Зазвичай це перемикання між Wi‑Fi і мобільним інтернетом. Насторожись, лише якщо користувач мережу не змінював.'},
  'account-banned':{t:'Акаунт заблоковано',lvl:'bad',h:'Акаунт заблокував адміністратор або система захисту.'},
  'admin-email-changed':{t:'Змінено email адміністратора',lvl:'warn',h:'Адмінський email змінено. Переконайся, що це зробив ти.'},
  'password-reset-request':{t:'Запит на скидання пароля',lvl:'warn',h:'Хтось (можливо, сам користувач) запросив скидання пароля. Лист іде лише на підтверджений email.'},
@@ -295,7 +299,26 @@ async function renderIps(bans){
 async function showIpBan(){openModal(`<h2>🚫 Заблокувати IP</h2><div class="field"><label>IP-АДРЕСА</label><input id="manualIp" placeholder="185.123.45.67"></div><div class="field"><label>ПРИЧИНА</label><input id="manualReason" placeholder="Спам"></div><div class="field"><label>ТЕРМІН</label><select id="manualDuration"><option value="hour">1 година</option><option value="day">1 день</option><option value="week">7 днів</option><option value="forever">Назавжди</option></select></div><div class="actions"><button class="btn gray" onclick="closeModal()">Скасувати</button><button class="btn del" onclick="doIpBan()">Заблокувати</button></div>`)}
 async function doIpBan(){try{await callAdmin('ip-ban',{ip:document.getElementById('manualIp').value.trim(),confirm:'BAN IP',reason:document.getElementById('manualReason').value,duration:document.getElementById('manualDuration').value});closeModal();loadIps()}catch(e){alert('❌ '+e.message)}}
 async function unbanIp(ip){if(!(await askConfirm(`Розблокувати IP ${ip}?`)))return;try{await callAdmin('ip-unban',{ip,confirm:'UNBAN IP'});loadIps()}catch(e){alert('❌ '+e.message)}}
-async function loadAudit(){try{const d=await callAdmin('audit-log');const integrity=d.integrity||{};const integrityHtml=integrity.valid===false?'<div class="dangerbox" style="margin-bottom:12px">⚠️ Виявлено порушення цілісності журналу адміністратора. Перевірте серверні журнали та доступи.</div>':'<div class="hint">🔗 Цілісність журналу: '+(integrity.valid?'підтверджена':'невідома')+' · записів: '+esc(integrity.count??(d.log||[]).length)+'</div>';const rows=(d.log||[]).map(x=>`<div class="row"><div><b>${esc(x.action)}</b><div class="small">${fmt(x.at)} · адмін: ${esc(x.adminUsername)}</div><div class="small mono">${esc(JSON.stringify(x.details||{}))}</div></div></div>`).join('');document.getElementById('content').innerHTML=`<div class="panel">${integrityHtml}${rows||'<div class="state">Журнал порожній.</div>'}</div>`}catch(e){document.getElementById('content').innerHTML=`<div class="panel state err">❌ ${esc(e.message)}</div>`}}
+const AUDIT_T={'ai-incidents-clear':'Очистив список спрацювань щита','ai-refill-quotes':'Поповнив цитати через ІІ','ai-report':'Зробив звіт ІІ','ai-reset-usage':'Скинув лічильник запитів до ІІ','ai-set-config':'Змінив налаштування ІІ','ai-set-user':'Змінив доступ користувача до ІІ','clear-account-history':'Очистив історію акаунта','confirm-admin-email':'Підтвердив email адміністратора','delete-user':'Видалив користувача','ip-ban':'Заблокував IP','ip-unban':'Розблокував IP','revoke-all-sessions':'Завершив усі сесії користувача','revoke-session':'Завершив одну сесію','set-role':'Змінив роль','storage-delete-orphans':'Видалив зайві дані зі сховища','update-email':'Змінив email','ban-user':'Заблокував користувача','unban-user':'Розблокував користувача'};
+const AUDIT_K={targetUsername:'кого',username:'кого',ip:'IP',adminIp:'з IP',adminDevice:'пристрій',reason:'причина',duration:'строк',role:'роль',email:'email',userId:'акаунт',targetUserId:'акаунт'};
+const AUDIT_G=[['all','Усі дії'],['users','Користувачі та сесії',/user|session|role|email|history/],['ip','IP-блокування',/^ip-/],['ai','ІІ',/^ai-/],['data','Сховище',/storage/]];
+let AUDIT=[];
+function auditVal(k,v){if(k==='adminDevice'&&v&&typeof v==='object')return [v.os,v.browser].filter(Boolean).join(' · ');if(/userid/i.test(k))return uname(v);return typeof v==='object'?JSON.stringify(v).slice(0,120):String(v).slice(0,80)}
+function paintAudit(){const q=($('aud-q').value||'').toLowerCase(),g=AUDIT_G.find(x=>x[0]===$('aud-g').value);
+  const rows=AUDIT.map(x=>{const title=AUDIT_T[x.action]||x.action,det=Object.entries(x.details||{}).filter(([k,v])=>v!==''&&v!=null&&AUDIT_K[k]).map(([k,v])=>`${AUDIT_K[k]}: ${auditVal(k,v)}`).join(' · ');return{x,title,det}})
+    .filter(r=>(!g[2]||g[2].test(r.x.action))&&(!q||(r.title+' '+r.det+' '+r.x.adminUsername).toLowerCase().includes(q)));
+  $('aud-list').innerHTML=rows.map(r=>`<div class="row"><div><b>${esc(r.title)}</b><div class="small">${fmt(r.x.at)} · адмін: ${esc(r.x.adminUsername)}</div><div class="small">${esc(r.det)}</div></div></div>`).join('')||'<div class="state">Нічого не знайдено.</div>'}
+async function loadAudit(){try{const d=await callAdmin('audit-log'),g=d.integrity||{};AUDIT=d.log||[];
+  $('content').innerHTML=`<div class="panel">${g.valid===false?'<div class="dangerbox" style="margin-bottom:12px">⚠️ Виявлено порушення цілісності журналу. Перевірте серверні журнали та доступи.</div>':`<div class="hint">🔗 Цілісність журналу: ${g.valid?'підтверджена':'невідома'} · записів: ${esc(g.count??AUDIT.length)}</div>`}<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="aud-q" placeholder="Пошук: користувач, дія, IP" style="flex:1;min-width:180px" oninput="paintAudit()"><select id="aud-g" onchange="paintAudit()">${AUDIT_G.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></div><div id="aud-list"></div></div>`;paintAudit()}
+  catch(e){$('content').innerHTML=`<div class="panel state err">❌ ${esc(e.message)}</div>`}}
+/* «Сховати IP» — щоб спокійно робити скриншоти */
+(function(){const RE=/\b(\d{1,3}\.\d{1,3})\.\d{1,3}\.\d{1,3}\b|\b([0-9a-f]{1,4}:[0-9a-f]{1,4}):(?:[0-9a-f]{0,4}:){2,6}[0-9a-f]{0,4}/gi;
+  let on=localStorage.getItem('ts_admin_hide_ip')==='1';const orig=new Map();
+  const btn=document.createElement('button');btn.className='btn';btn.id='ip-toggle';btn.style.cssText='position:fixed;right:14px;bottom:14px;z-index:50';
+  function apply(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(on){RE.lastIndex=0;if(RE.test(n.nodeValue)){orig.set(n,n.nodeValue);n.nodeValue=n.nodeValue.replace(RE,(m,a,b)=>(a||b)+(a?'.•••.•••':':••••'))}}}}
+  const paint=()=>{btn.textContent=on?'Показати IP':'Сховати IP';if(on)apply();else{orig.forEach((v,n)=>n.nodeValue=v);orig.clear()}};
+  btn.onclick=()=>{on=!on;localStorage.setItem('ts_admin_hide_ip',on?'1':'0');paint()};
+  document.body.appendChild(btn);paint();new MutationObserver(()=>{if(on)apply()}).observe(document.body,{childList:true,subtree:true,characterData:true})})();
 // ===== AI admin tab =====
 let aiAdminData=null;
 const AI_BOOL_FIELDS=[['enabled','ІІ увімкнено для всіх'],['webSearch','Доступ в інтернет (пошук + читання сторінок)'],['files','Приймати файли в чаті (→ нотатки)'],['quotesTool','ІІ керує цитатами'],['healthTool','ІІ керує вкладкою «Здоров’я»'],['guardEnabled','🛡️ Щит безпеки: перевіряти кожне повідомлення'],['guardFailOpen','Якщо щит недоступний — пропускати повідомлення']];

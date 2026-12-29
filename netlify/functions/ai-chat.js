@@ -80,10 +80,9 @@ function buildContext(data, name, ctx) {
   const effIdx = dayIdx === 5 ? resolveSatIndex(data.satRotation, dateKey) : dayIdx;
   const dayNames = ['понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота', 'неділя'];
   const subjById = {}; (data.subjects || []).forEach(s => { subjById[s.id] = s; });
-  const breaks = (Array.isArray(data.cfg?.semester?.breaks) ? data.cfg.semester.breaks : []).filter(b => b && b.f && b.t);
-  const vacNow = breaks.find(b => b.f <= dateKey && dateKey <= b.t);
+  const vacNow = require('./lib/vacation').vacationOn(data.cfg?.semester, dateKey);
   const todaySlots = vacNow ? [] : (data.schedule?.[effIdx] || []).slice().sort((a, b) => String(a.time).localeCompare(String(b.time)));
-  const scheduleLines = vacNow ? `(КАНІКУЛИ «${String(vacNow.n || 'Канікули').slice(0, 40)}» з ${vacNow.f} по ${vacNow.t}: пар за розкладом сьогодні НЕМАЄ — не показуй розклад як актуальний)` : todaySlots.length
+  const scheduleLines = vacNow ? `(КАНІКУЛИ «${String(vacNow.name).slice(0, 40)}» з ${vacNow.from}${vacNow.to ? ' по ' + vacNow.to : ' (семестр завершено)'}: пар за розкладом сьогодні НЕМАЄ — не показуй розклад як актуальний)` : todaySlots.length
     ? todaySlots.map(sl => `- ${sl.time}–${hhmm(t2m(sl.time) + Number(sl.duration || 0))} ${subjById[sl.subjId]?.name || '?'}${subjById[sl.subjId]?.teacher ? ' (' + subjById[sl.subjId].teacher + ')' : ''}`).join('\n')
     : '(пар немає)';
 

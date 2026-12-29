@@ -1,0 +1,51 @@
+:root{--m-ease:cubic-bezier(.22,1,.36,1);--m-soft:cubic-bezier(.45,.05,.25,1);--m-press:.14s;--m-release:.38s;--m-fade:.32s;--m-move:.52s;--m-big:.68s}
+@media (prefers-reduced-motion:no-preference){
+/* вхід: спокійніше */
+.lg-card.ready .lg-views{transition:height var(--m-big) var(--m-soft)}
+.lg-card .auth-view{transition:opacity .48s var(--m-ease) .14s,transform var(--m-big) var(--m-ease) .14s,visibility 0s}
+.lg-card .auth-view.off{transition:opacity .28s var(--m-soft),transform .36s var(--m-soft),visibility 0s .36s}
+.lg-card .auth-view:not(.off)>*{animation-duration:.7s;animation-delay:calc(var(--i,0)*60ms + 160ms)}
+.lg-ind{transition:transform var(--m-big) var(--m-soft)}
+.lg-tabs{transition:max-height .6s var(--m-soft),margin .6s var(--m-soft),padding .6s var(--m-soft),opacity .3s,visibility 0s}
+.lg-tabs.gone{transition-delay:0s,0s,0s,0s,.6s}
+.lg-tabs button{transition:color .45s}
+.lg-cells.bad{animation-duration:.6s}
+.lit.in{animation-duration:.36s}
+.lg-done{animation-duration:.4s}
+/* натискання: швидко вниз, м'яко назад */
+button,.aitem-head,.ecard,.card.clickable{transition:transform var(--m-release) var(--m-ease),background-color var(--m-fade),border-color var(--m-fade),color var(--m-fade),opacity var(--m-fade)}
+button:active,.aitem-head:active,.lg-card .lock-btn:active{transition-duration:var(--m-press)}
+/* вкладки */
+body.tab-fade .content>div:not(.hidden){animation:tabFadeIn .45s var(--m-ease)}
+body.tab-slide .content>div:not(.hidden){animation:tabSlideIn .5s var(--m-ease)}
+body.tab-zoom .content>div:not(.hidden){animation:tabZoomIn .48s var(--m-ease)}
+body.tab-enter .content>div:not(.hidden) :is(.card,.aitem-wrap,.sec-card,.hp-c,.es,.ecard):not(.tile){animation-duration:.56s}
+/* вікна та нижнє меню */
+.overlay{transition:opacity .34s var(--m-soft)}
+.overlay .modal{transition:transform var(--m-move) var(--m-ease),opacity .34s var(--m-soft)}
+.overlay.hidden{transition:opacity .3s var(--m-soft),visibility 0s .3s}
+.msheet{transition:transform var(--m-move) var(--m-ease),visibility var(--m-move)}
+.msheet-bg{transition:opacity .4s var(--m-soft)}
+html,.content{scroll-behavior:smooth}
+}
+
+/* v18: плитки без дірок там, де їх можна заповнити меншими */
+@media(min-width:821px){#bento.bento:not(.edit){grid-auto-flow:row dense}}
+/* світла тема: анімований фон темний, тому з нею його вимикаємо */
+body.anim-bg[data-theme="white"]{animation:none!important}
+/* читабельніші другорядні написи */
+:root{--text4:#7a849e}
+[data-theme="cozy"]{--text4:#998670}
+[data-theme="white"]{--text2:#3f4350;--text3:#5b6276;--text4:#686f82}
+@media(max-width:820px){#tab-today .bt-bar2{margin-top:14px}}
+
+/* світлі акценти: білий текст на них не читається, тому темний */
+:is([data-theme="green"],[data-theme="cyan"],[data-theme="orange"],[data-theme="yellow"],[data-theme="lime"],[data-theme="cozy"]) :is(#bt-pb,.ai-msg.user,.bt-acts .btn-row>a:first-child,.btn-g,.cal-day.today .cal-day-num,.email-setup-btn,.hp-bub.u,.lock-btn,.mbsave,.savebtn,.sp-sq){color:#08131a!important}
+:is([data-theme="green"],[data-theme="cyan"],[data-theme="orange"],[data-theme="yellow"],[data-theme="lime"],[data-theme="cozy"]) .lg-tabs button[aria-selected=true]{color:#08131a}
+.lg-resend{display:block;margin:-4px auto 12px;min-height:36px;padding:0 10px;border:0;background:none;color:var(--accent2);font:500 13px var(--font);cursor:pointer}
+.lg-resend:disabled{color:var(--text3);cursor:default}
+.clash{grid-column:1/-1;margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);background:var(--warn-bg);font-size:13px;line-height:1.5}
+.clash b{display:block;color:var(--warn)}.clash span{display:block;color:var(--text2)}
+[data-theme="white"] .clash b{color:#8a5300}
+/* щоб лампочки не лягали на верхні кнопки */
+body.has-garland .content>div:not(.hidden){padding-top:26px}

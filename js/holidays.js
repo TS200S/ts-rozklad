@@ -182,16 +182,20 @@
     if (kind === 'fireworks') { ctx.globalCompositeOperation = 'lighter'; for (const r of rockets) { ctx.fillStyle = r.col; r.trail.forEach((q, i) => { ctx.globalAlpha = (i + 1) / r.trail.length * 0.8; ctx.fillRect(q[0], q[1], 2, 2); }); } ctx.lineCap = 'round'; for (const b of bursts) { const k = Math.max(0, 1 - b.t / 2.2); ctx.strokeStyle = b.col; ctx.lineWidth = 2.2; ctx.globalAlpha = k; ctx.beginPath(); for (const q of b.pts) { ctx.moveTo(q.px, q.py); ctx.lineTo(q.x, q.y); } ctx.stroke(); if (b.t < 0.25) { ctx.fillStyle = '#fff'; ctx.globalAlpha = 1 - b.t * 4; ctx.beginPath(); ctx.arc(b.pts[0].x - b.pts[0].vx * b.t, b.pts[0].y - b.pts[0].vy * b.t, 6, 0, 6.283); ctx.fill(); } } ctx.globalCompositeOperation = 'source-over'; }
     if (kind === 'bats') for (const b of bats) { const y = b.y + Math.sin(b.ph * 0.35) * b.amp, f = 0.45 + 0.55 * Math.abs(Math.sin(b.ph)); ctx.globalAlpha = 0.9; ctx.setTransform(b.vx > 0 ? 1 : -1, 0, 0, 1, b.x, y); ctx.drawImage(SP.bat(), -20 * b.s, -11 * b.s * f, 40 * b.s, 22 * b.s * f); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    document.body.classList.toggle('has-garland', !!(cur.garland && level() === 'full' && H > 400));
     if (cur.garland && level() === 'full' && H > 400) garland(t);
     ctx.globalAlpha = 1;
   }
   function garland(t) {
     const cols = ['#ff5c5c', '#ffd23f', '#4dd4ac', '#5aa0f0', '#c792ea'], n = Math.max(8, Math.floor(W / 120)), seg = W / n;
-    const sag = (x) => { const k = (x % seg) / seg; return 2 + 12 * Math.sin(k * Math.PI); };
+    const sag = (x) => { const k = (x % seg) / seg; return 1 + 6 * Math.sin(k * Math.PI); };
+    const hd = document.querySelector('.header'), top = hd ? Math.max(0, hd.getBoundingClientRect().bottom) * scale : 0;
+    ctx.save(); ctx.translate(0, top);
     ctx.globalAlpha = 0.85; ctx.strokeStyle = 'rgba(60,110,80,.9)'; ctx.lineWidth = 1.4; ctx.beginPath();
     for (let x = 0; x <= W; x += 6) { x ? ctx.lineTo(x, sag(x)) : ctx.moveTo(x, sag(x)); }
     ctx.stroke();
     for (let i = 0; i < n; i++) { const x = (i + 0.5) * seg, y = sag(x) + 4, on = 0.5 + 0.5 * Math.abs(Math.sin(t / 650 + i * 1.3)); ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = 0.25 * on; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.283); ctx.fill(); ctx.globalAlpha = 0.5 + 0.5 * on; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 6.283); ctx.fill(); }
+    ctx.restore();
   }
   function frame(ts) {
     raf = requestAnimationFrame(frame);

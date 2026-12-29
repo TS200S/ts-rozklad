@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { store } = require('./lib/store');
+const { weakPassword } = require('./lib/password');
 const { createSession, sessionMeta, sessionCookie } = require('./lib/session');
 const { sendCodeEmail, sendRegistrationSuccessEmail } = require('./lib/mailer');
 const { enforceIpBan, getClientIp, rateLimit, protectCodeAttempt, safeCodeEqual, hashCode, isSameOriginRequest } = require('./lib/security');
@@ -47,6 +48,8 @@ exports.handler = async (event) => {
       if (String(password).length < 8 || String(password).length > 128) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Пароль має містити від 8 до 128 символів' }) };
       }
+      const weak = weakPassword(password, username, email);
+      if (weak) return { statusCode: 400, body: JSON.stringify({ error: weak }) };
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Невірний формат email' }) };
       }

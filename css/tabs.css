@@ -1,0 +1,29 @@
+/* v14: вхід з кодом і п'ять вкладок */
+#tab-subjects .card.sx{position:relative;overflow:hidden;border-radius:16px}
+#tab-subjects .card.sx::before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:var(--c)}
+#tab-subjects .card.sx{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 11%,var(--bg2)),var(--bg2) 55%)}
+#tab-all .aitem-head{border-radius:12px}
+#tab-health .hl-mood button{font-size:26px;padding:10px 0;border-radius:14px}
+#tab-health .hl-metric{border-radius:14px}
+#tab-edit .ecard{border-radius:14px}
+#tab-edit .edaybtn{min-height:44px;border-radius:12px}
+#tab-help .hp-c{border-radius:18px}
+
+@media(min-width:821px){
+  #tab-subjects:not(.hidden),#tab-edit:not(.hidden){display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-content:start}
+  #tab-subjects .sx-head,#tab-edit .edaysel,#tab-edit .addbtn{grid-column:1/-1}
+  #tab-subjects .card,#tab-edit .ecard{margin:0}
+  #tab-all:not(.hidden){display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 16px;align-content:start}
+  #tab-all .vtoggle,#tab-all .swrap,#tab-all .nores{grid-column:1/-1}
+  #tab-all>.aitem-wrap{grid-column:span 1}
+  #tab-all .aday{min-width:0}
+  #tab-help .hp{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  #tab-help .hp-h{grid-column:1/-1}
+  #tab-help .hp-c{margin:0}
+}
+@media(min-width:1100px){
+  #tab-health:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start;align-items:start;max-width:1100px;margin:0 auto}
+  #tab-health>:first-child,#tab-health>:nth-child(n+4){grid-column:1/-1}
+  #tab-health>.hl-card{margin:0}
+}
+@media(min-width:1100px){#tab-health>.hl-card:nth-child(3)>div:nth-child(2){grid-template-columns:1fr 1fr!important}}

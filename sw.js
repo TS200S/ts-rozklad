@@ -1,4 +1,4 @@
-const CACHE = 'ts-daily-v6.0.2-refresh22';
+const CACHE = 'ts-daily-v20';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -6,6 +6,11 @@ const STATIC_ASSETS = [
   '/css/app.css',
   '/css/anim.css',
   '/css/redesign.css',
+  '/css/polish.css',
+  '/css/tabs.css',
+  '/css/login.css',
+  '/css/motion.css',
+  '/js/login.js',
   '/js/app.js',
   '/js/sync-core.js',
   '/js/sync-client.js',
@@ -62,39 +67,22 @@ self.addEventListener('fetch', event => {
 
   if (!isAppStatic(url)) return;
 
-  // HTML navigations are network-first so a deploy is visible immediately;
-  // cached HTML is only the offline fallback. This prevents stale schedules
-  // and stale authentication UI after a deployment.
-  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (response.ok) {
-          const clone = response.clone();
-          event.waitUntil(caches.open(CACHE).then(c => c.put(request, clone)).catch(() => {}));
-        }
-        return response;
-      } catch (_) {
-        return (await caches.match(request)) || (await caches.match('/index.html')) || Response.error();
-      }
-    })());
-    return;
-  }
-
-  // Small static assets can use cache-first with a network fallback.
+  // Усе своє — спочатку з мережі, щоб оновлення було видно одразу.
+  // Збережена копія — лише коли мережі немає або вона не відповідає 5 секунд.
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
+    const isPage = request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
+    const cached = await caches.match(request, { ignoreSearch: isPage })
+      || (isPage ? await caches.match('/index.html') : null);
+    const network = fetch(request, { cache: 'no-cache' }).then(response => {
       if (response.ok) {
         const clone = response.clone();
         event.waitUntil(caches.open(CACHE).then(c => c.put(request, clone)).catch(() => {}));
       }
       return response;
-    } catch (_) {
-      return Response.error();
-    }
+    });
+    if (!cached) return network.catch(() => Response.error());
+    const slow = new Promise(resolve => setTimeout(() => resolve(cached), 5000));
+    return Promise.race([network.then(r => (r.status >= 500 ? cached : r)), slow]).catch(() => cached);
   })());
 });
 

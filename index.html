@@ -20,13 +20,16 @@ else{sessionStorage.setItem('ts_cold','1');if(['wave','katana','eye','bar'].inde
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;500;600;700;800;900&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script>
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js').then(reg=>{
-    reg.addEventListener('updatefound',()=>{
-      const nw=reg.installing;
-      nw.addEventListener('statechange',()=>{
-        if(nw.state==='installed'&&navigator.serviceWorker.controller) showUpdateBanner();
-      });
-    });
+  var hadSW=!!navigator.serviceWorker.controller,reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!hadSW){hadSW=true;return;}
+    if(reloading)return;
+    var a=document.activeElement;
+    if(a&&(a.tagName==='TEXTAREA'||a.isContentEditable||(a.tagName==='INPUT'&&a.value))||document.querySelector('.overlay:not(.hidden),.modal-overlay:not(.hidden)')){showUpdateBanner();return;}
+    reloading=true;location.reload();
+  });
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')reg.update().catch(function(){});});
   });
 }
 </script>
@@ -34,6 +37,9 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/anim.css">
 <link rel="stylesheet" href="css/redesign.css">
 <link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/tabs.css">
+<link rel="stylesheet" href="css/login.css">
+<link rel="stylesheet" href="css/motion.css">
 </head>
 <body>
 
@@ -93,20 +99,18 @@ if('serviceWorker' in navigator){
 
 <!-- LOCK -->
 <div id="lock-screen">
-  <div class="lock-box">
-    <span class="lock-ico">🔐</span>
-    <div class="lock-title">TS_Daily</div>
+  <div class="lock-box"><div class="lg-card">
+    <p class="lg-brand">TS_Daily</p>
+    <div class="lg-tabs" data-t="login" role="tablist" aria-label="Вхід або реєстрація"><span class="lg-ind" aria-hidden="true"></span><button type="button" role="tab" id="lg-t-login" aria-selected="true" onclick="showAuthView('login')">Вхід</button><button type="button" role="tab" id="lg-t-reg" aria-selected="false" onclick="showAuthView('reg1')">Реєстрація</button></div>
 
     <!-- LOGIN -->
     <div id="auth-view-login" class="auth-view">
-      <div class="lock-sub">Увійди у свій акаунт</div>
-      <input class="lock-input" id="auth-username" type="text" placeholder="Логін" maxlength="24" autocomplete="username" autocapitalize="off">
-      <div class="pass-wrap"><input class="lock-input" id="auth-password" type="password" placeholder="Пароль" maxlength="40" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()"><button type="button" class="pass-eye" onclick="togglePassword('auth-password',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <h1>Ласкаво просимо назад</h1><p class="lg-sub">Увійди, щоб побачити розклад на сьогодні.</p>
+      <label class="lg-l" for="auth-username">Логін</label><input class="lock-input" id="auth-username" type="text" placeholder="Логін" maxlength="24" autocomplete="username" autocapitalize="off">
+      <label class="lg-l" for="auth-password">Пароль</label><div class="pass-wrap"><input class="lock-input" id="auth-password" type="password" placeholder="Пароль" maxlength="40" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()"><button type="button" class="pass-eye" onclick="togglePassword('auth-password',this)" aria-label="Показати пароль">Показати</button></div>
       <button class="lock-btn" id="auth-submit-btn" onclick="submitAuth()">Увійти</button>
       <div class="lock-err" id="lock-err"></div>
-      <div style="margin-top:14px;font-size:12px;color:var(--text3)">
-        <a href="javascript:void(0)" onclick="showAuthView('reg1')" style="color:var(--accent2);font-weight:700;text-decoration:none">Немає акаунту? Зареєструватися</a>
-      </div>
+      
       <div style="margin-top:8px;font-size:12px;color:var(--text3)">
         <a href="javascript:void(0)" onclick="showAuthView('forgot1')" style="color:var(--text3);text-decoration:none">Забув пароль?</a>
       </div>
@@ -114,7 +118,7 @@ if('serviceWorker' in navigator){
 
     <!-- LOGIN STEP 2: email confirmation -->
     <div id="auth-view-login2" class="auth-view" style="display:none">
-      <div class="lock-sub">Підтверди новий вхід</div>
+      <h1>Підтверди вхід</h1><p class="lg-sub">Введи 6-значний код із листа. Якщо це не ти, не вводь код.</p>
       <div style="font-size:12px;color:var(--text3);margin-bottom:10px" id="login2-email-hint"></div>
       <div class="mail-notice">📧 <b>Перевір пошту</b><br>На твою підтверджену адресу надіслано код. Якщо це не ти — не вводь код.</div>
       <input class="lock-input" id="login2-code" type="text" inputmode="numeric" placeholder="000000" maxlength="6" onkeydown="if(event.key==='Enter')submitLoginVerification()">
@@ -125,22 +129,20 @@ if('serviceWorker' in navigator){
 
     <!-- REGISTER STEP 1: username/password/email -->
     <div id="auth-view-reg1" class="auth-view" style="display:none">
-      <div class="lock-sub">Створи новий акаунт</div>
-      <input class="lock-input" id="reg-username" type="text" placeholder="Логін" maxlength="24" autocomplete="username" autocapitalize="off">
-      <input class="lock-input" id="reg-nickname" type="text" placeholder="Нікнейм" maxlength="24" autocomplete="nickname">
-      <div class="pass-wrap"><input class="lock-input" id="reg-password" type="password" placeholder="Пароль" maxlength="40" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassword('reg-password',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-      <div class="pass-wrap"><input class="lock-input" id="reg-password-confirm" type="password" placeholder="Повтори пароль" maxlength="40" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassword('reg-password-confirm',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-      <input class="lock-input" id="reg-email" type="email" placeholder="Email" autocomplete="email" style="margin-top:8px">
+      <h1>Створи акаунт</h1><p class="lg-sub">Потрібні логін, нікнейм, пошта та пароль.</p>
+      <label class="lg-l" for="reg-username">Логін</label><input class="lock-input" id="reg-username" type="text" placeholder="Логін" maxlength="24" autocomplete="username" autocapitalize="off">
+      <label class="lg-l" for="reg-nickname">Нікнейм</label><input class="lock-input" id="reg-nickname" type="text" placeholder="Нікнейм" maxlength="24" autocomplete="nickname">
+      <label class="lg-l" for="reg-email">Пошта</label><input class="lock-input" id="reg-email" type="email" placeholder="Email" autocomplete="email">
+      <label class="lg-l" for="reg-password">Пароль</label><div class="pass-wrap"><input class="lock-input" id="reg-password" type="password" placeholder="Пароль" maxlength="40" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassword('reg-password',this)" aria-label="Показати пароль">Показати</button></div>
+      <label class="lg-l" for="reg-password-confirm">Повтори пароль</label><div class="pass-wrap"><input class="lock-input" id="reg-password-confirm" type="password" placeholder="Повтори пароль" maxlength="40" autocomplete="new-password"><button type="button" class="pass-eye" onclick="togglePassword('reg-password-confirm',this)" aria-label="Показати пароль">Показати</button></div>
       <button class="lock-btn" id="reg-submit-btn" onclick="submitRegisterRequest()">Надіслати код на пошту</button>
       <div class="lock-err" id="reg1-err"></div>
-      <div style="margin-top:14px;font-size:12px;color:var(--text3)">
-        <a href="javascript:void(0)" onclick="showAuthView('login')" style="color:var(--accent2);font-weight:700;text-decoration:none">Вже є акаунт? Увійти</a>
-      </div>
+      
     </div>
 
     <!-- REGISTER STEP 2: enter code -->
     <div id="auth-view-reg2" class="auth-view" style="display:none">
-      <div class="lock-sub">Введи код з листа</div>
+      <h1>Підтверди пошту</h1><p class="lg-sub">Введи 6-значний код із листа.</p>
       <div style="font-size:12px;color:var(--text3);margin-bottom:10px" id="reg2-email-hint"></div><div class="mail-notice">📧 <b>Перевір пошту</b><br>Якщо листа немає у папці «Вхідні», обов’язково перевір <b>«Спам»</b> або <b>«Небажана пошта»</b>. Лист може надійти із невеликою затримкою.</div>
       <input class="lock-input" id="reg-code" type="text" inputmode="numeric" placeholder="000000" maxlength="6" onkeydown="if(event.key==='Enter')submitRegisterVerify()">
       <button class="lock-btn" id="reg2-submit-btn" onclick="submitRegisterVerify()">Підтвердити</button>
@@ -152,8 +154,8 @@ if('serviceWorker' in navigator){
 
     <!-- FORGOT STEP 1: enter email -->
     <div id="auth-view-forgot1" class="auth-view" style="display:none">
-      <div class="lock-sub">Відновлення паролю</div>
-      <input class="lock-input" id="forgot-email" type="email" placeholder="Твій email" autocomplete="email">
+      <h1>Відновлення паролю</h1>
+      <label class="lg-l" for="forgot-email">Пошта</label><input class="lock-input" id="forgot-email" type="email" placeholder="Твій email" autocomplete="email">
       <button class="lock-btn" id="forgot1-submit-btn" onclick="submitForgotRequest()">Надіслати код</button>
       <div class="lock-err" id="forgot1-err"></div>
       <div style="margin-top:14px;font-size:12px;color:var(--text3)">
@@ -163,9 +165,9 @@ if('serviceWorker' in navigator){
 
     <!-- FORGOT STEP 2: code + new password -->
     <div id="auth-view-forgot2" class="auth-view" style="display:none">
-      <div class="lock-sub">Введи код та новий пароль</div>
+      <h1>Введи код та новий пароль</h1>
       <div class="mail-notice">📧 <b>Перевір пошту</b><br>Якщо листа немає у папці «Вхідні», обов’язково перевір <b>«Спам»</b> або <b>«Небажана пошта»</b>. Лист може надійти із невеликою затримкою.</div><input class="lock-input" id="forgot-code" type="text" inputmode="numeric" placeholder="000000" maxlength="6">
-      <div class="pass-wrap"><input class="lock-input" id="forgot-newpass" type="password" placeholder="Новий пароль" maxlength="40" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitForgotConfirm()"><button type="button" class="pass-eye" onclick="togglePassword('forgot-newpass',this)" aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <label class="lg-l" for="forgot-newpass">Новий пароль</label><div class="pass-wrap"><input class="lock-input" id="forgot-newpass" type="password" placeholder="Новий пароль" maxlength="40" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitForgotConfirm()"><button type="button" class="pass-eye" onclick="togglePassword('forgot-newpass',this)" aria-label="Показати пароль">Показати</button></div>
       <button class="lock-btn" id="forgot2-submit-btn" onclick="submitForgotConfirm()">Змінити пароль</button>
       <div class="lock-err" id="forgot2-err"></div>
       <div style="margin-top:14px;font-size:12px;color:var(--text3)">
@@ -173,29 +175,29 @@ if('serviceWorker' in navigator){
       </div>
     </div>
 
-  </div>
+  </div></div>
 </div>
 
 
 <!-- OPTIONAL EMAIL SETUP FOR OLD ACCOUNTS -->
 <div id="email-setup-overlay">
   <div id="email-setup-box">
-    <div class="email-title">📧 Добавь email</div>
+    <div class="email-title">📧 Додай email</div>
     <div class="email-sub" id="email-setup-sub">
-      У этого аккаунта пока нет email. Добавь его, чтобы потом можно было восстановить пароль.
+      У цього акаунта ще немає email. Додай його, щоб потім можна було відновити пароль.
     </div>
 
     <div class="mail-notice">📧 <b>Перевір пошту</b><br>Якщо листа немає у папці «Вхідні», обов’язково перевір <b>«Спам»</b> або <b>«Небажана пошта»</b>. Лист може надійти із невеликою затримкою.</div><div id="email-setup-step1">
-      <input class="email-input" id="account-email-input" type="email" placeholder="Твой email" autocomplete="email">
-      <button class="email-setup-btn" id="account-email-request-btn" onclick="requestAccountEmail()">Получить код</button>
-      <button class="email-setup-secondary" onclick="closeEmailSetup()">Позже</button>
+      <input class="email-input" id="account-email-input" type="email" placeholder="Твій email" autocomplete="email">
+      <button class="email-setup-btn" id="account-email-request-btn" onclick="requestAccountEmail()">Отримати код</button>
+      <button class="email-setup-secondary" onclick="closeEmailSetup()">Пізніше</button>
       <div class="email-setup-err" id="account-email-err"></div>
     </div>
 
     <div id="email-setup-step2" style="display:none">
       <input class="email-input email-code" id="account-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyAccountEmail()">
-      <button class="email-setup-btn" id="account-email-verify-btn" onclick="verifyAccountEmail()">Подтвердить email</button>
-      <button class="email-setup-secondary" onclick="showEmailSetupStep(1)">← Изменить email</button>
+      <button class="email-setup-btn" id="account-email-verify-btn" onclick="verifyAccountEmail()">Підтвердити email</button>
+      <button class="email-setup-secondary" onclick="showEmailSetupStep(1)">← Змінити email</button>
       <div class="email-setup-err" id="account-email-verify-err"></div>
     </div>
   </div>
@@ -349,6 +351,7 @@ if('serviceWorker' in navigator){
 <script src="js/sync-client.js"></script>
 <script src="js/holidays.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/login.js"></script>
 <script src="js/bento.js"></script>
 <script src="js/palette.js"></script>
 <script src="js/intro.js"></script>

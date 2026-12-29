@@ -74,17 +74,28 @@ async function validateSession(s, token, event = null) {
   if (sess.expiresAt < Date.now()) { await deleteSession(s, token); return null; }
 
   let ipChangedThisRequest = false;
+  let uaChangedThisRequest = false;
   if (event && sess.bindingVersion >= 1 && sess.deviceId) {
     const { getClientIp, getUserAgent } = require('./security');
     const ip = getClientIp(event);
     const headers = event.headers || {};
     const presentedDeviceId = String(headers['x-ts-device-id'] || headers['X-TS-Device-ID'] || '').slice(0, 128);
     const presentedUa = getUserAgent(event);
-    const presentedFingerprint = crypto.createHash('sha256').update(`${presentedDeviceId}|${presentedUa}`).digest('hex');
-    if (!presentedDeviceId || presentedDeviceId !== sess.deviceId || presentedFingerprint !== sess.fingerprint) {
-      await recordActivity(s, sess.userId, 'session-security-rejected', { ip, device: sess.device, sessionId: sess.sessionId, reason: 'device-or-user-agent-mismatch' }).catch(() => {});
+    // Прив'язка до пристрою — за deviceId. User-Agent змінюється сам (оновлення браузера,
+    // «Сайт для ПК»), тому при тому самому deviceId лише запам'ятовуємо новий.
+    if (!presentedDeviceId || presentedDeviceId !== sess.deviceId) {
+      await recordActivity(s, sess.userId, 'session-security-rejected', { ip, device: sess.device, sessionId: sess.sessionId, reason: 'device-mismatch' }).catch(() => {});
       await deleteSession(s, token, 'session-security-revoked').catch(() => {});
       return null;
+    }
+    const presentedFingerprint = crypto.createHash('sha256').update(`${presentedDeviceId}|${presentedUa}`).digest('hex');
+    if (presentedFingerprint !== sess.fingerprint) {
+      const { parseDevice } = require('./security');
+      sess.userAgent = presentedUa;
+      sess.device = parseDevice(presentedUa);
+      sess.fingerprint = presentedFingerprint;
+      uaChangedThisRequest = true;
+      await recordActivity(s, sess.userId, 'session-browser-change', { ip, device: sess.device, sessionId: sess.sessionId }).catch(() => {});
     }
     if (ip && ip !== 'unknown' && sess.ipLastSeen && ip !== sess.ipLastSeen) {
       const previousIp = sess.ipLastSeen;
@@ -119,7 +130,7 @@ async function validateSession(s, token, event = null) {
     const migrated = list.map(k => k === read.oldKey ? read.key : k);
     await s.setJSON(listKey, [...new Set(migrated)].slice(-SESSION_LIST_LIMIT)).catch(() => {});
   }
-  if (!sess.lastActive || Date.now() - sess.lastActive > 5 * 60 * 1000 || ipChangedThisRequest) {
+  if (!sess.lastActive || Date.now() - sess.lastActive > 5 * 60 * 1000 || ipChangedThisRequest || uaChangedThisRequest) {
     sess.lastActive = Date.now();
     await s.setJSON(read.key, sess).catch(() => {});
     user.lastActive = sess.lastActive; await s.setJSON(`user:${sess.username}`, user).catch(() => {});

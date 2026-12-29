@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { store } = require('./lib/store');
+const { weakPassword } = require('./lib/password');
 const { validateSession, extractToken, deleteAllSessionsForUser } = require('./lib/session');
 const { enforceIpBan, rateLimit, getClientIp, isSameOriginRequest } = require('./lib/security');
 const { recordActivity } = require('./lib/activity');
@@ -26,6 +27,8 @@ exports.handler = async event => {
     if (!currentPassword || !newPassword || !confirmPassword) return json(400, { error: 'Заповни всі поля' });
     if (newPassword !== confirmPassword) return json(400, { error: 'Нові паролі не збігаються' });
     if (String(newPassword).length < 8 || String(newPassword).length > 128) return json(400, { error: 'Пароль має містити від 8 до 128 символів' });
+    const weak = weakPassword(newPassword, sess.username, user.email);
+    if (weak) return json(400, { error: weak });
     const a = Buffer.from(hashPassword(String(currentPassword), user.salt), 'hex');
     const b = Buffer.from(String(user.hash || ''), 'hex');
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return json(400, { error: 'Поточний пароль невірний' });

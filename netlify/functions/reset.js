@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { store } = require('./lib/store');
+const { weakPassword } = require('./lib/password');
 const { deleteAllSessionsForUser } = require('./lib/session');
 const { sendCodeEmail } = require('./lib/mailer');
 const { enforceIpBan, getClientIp, rateLimit, protectCodeAttempt, safeCodeEqual, hashCode, isSameOriginRequest } = require('./lib/security');
@@ -37,6 +38,8 @@ exports.handler = async (event) => {
     if (action === 'request') {
       const { email } = body;
       if (!email) return generic;
+      const weak = weakPassword(newPassword, '', email);
+      if (weak) return { statusCode: 400, body: JSON.stringify({ error: weak }) };
       const mail = String(email).trim().toLowerCase();
 
       const emailRecord = await s.get(`email:${mail}`, { type: 'json' }).catch(() => null);
@@ -110,6 +113,8 @@ exports.handler = async (event) => {
         await s.delete(`pending-reset:${mail}`).catch(() => {});
         return { statusCode: 400, body: JSON.stringify({ error: 'Запит не знайдено або прострочено, запроси код ще раз' }) };
       }
+      const weakName = weakPassword(newPassword, pending.username, mail);
+      if (weakName) return { statusCode: 400, body: JSON.stringify({ error: weakName }) };
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = hashPassword(newPassword, salt);
       user.salt = salt;

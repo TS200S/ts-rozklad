@@ -5,7 +5,7 @@ const isM=()=>matchMedia('(max-width:820px)').matches,RM=()=>matchMedia('(prefer
 const fmtHM=m=>m>=60?`${Math.floor(m/60)} год${m%60?' '+m%60+' хв':''}`:`${m} хв`;
 /* ---------- tile contents ---------- */
 function ctx(){const {tot:nm}=now(),di=todayIdx(),ts=dayKey(),sdi=effIdx(di,ts),rot=di===5&&satRotation.enabled;
-  const vac=vacInfo(ts),slots=vac?[]:[...(schedule[sdi]||[]),...oneOffLessons.filter(x=>x.date===ts)].sort((a,b)=>t2m(a.time)-t2m(b.time));
+  const slots=daySlots(ts,di),v=vacInfo(ts),vac=v&&v.semEnd&&slots.length?null:v;
   return{nm,di,sdi,rot,vac,slots,cur:slots.find(s=>stat(s,nm)==='on'),nxt:slots.find(s=>stat(s,nm)==='up'),done:slots.filter(s=>stat(s,nm)==='done'),name:cfg.name||localStorage.getItem('ts_nickname')||'Студенте'}}
 const linkBtns=(s,c1,c2)=>`<div class="btn-row">${s.link?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="${c1}">${ico('video',14)} Увійти</a>`:''}${s.gclass?`<a href="${esc(s.gclass)}" target="_blank" rel="noopener" class="${c2}">${ico('cap',14)} Клас</a>`:''}</div>`;
 /* ---------- day timeline + next-day teaser (v2) ---------- */
@@ -17,10 +17,10 @@ function dayStrip(C){const{slots,nm}=C;if(!slots.length)return'';
   const blocks=slots.map(s=>{const a=t2m(s.time),e=a+s.duration,sj=getSubj(s.subjId);return`<i class="ds-b ${stat(s,nm)}" style="left:${pc(a)}%;width:${Math.max(2,pc(e)-pc(a))}%;--c:${sj.color}" title="${esc(sj.name)} · ${m2t(a)}–${m2t(e)}"></i>`}).join('');
   const mark=nm>=st&&nm<=en?`<u class="ds-now" style="left:${pc(nm)}%"></u>`:'';
   return`<div class="ds" aria-hidden="true"><div class="ds-t">${blocks}${mark}</div><div class="ds-l"><span>${m2t(st)}</span><span>${m2t(en)}</span></div></div>`}
-const vacHero=C=>`<div class="bt-big0">${ico('sparkles',26)}</div><div class="bt-h">${esc(C.vac.name)}</div><div class="bt-mu">${C.vac.left>0?`Ще ${C.vac.left} ${pluralUk(C.vac.left,'день','дні','днів')} · до ${C.vac.to.split('-').reverse().slice(0,2).join('.')}`:'Сьогодні останній день'}. Пар за розкладом немає — відпочивай, ${esc(C.name)}.</div>${tomorrowHtml(C)}`;
+const vacHero=C=>C.vac.semEnd?`<div class="bt-big0">${ico('sparkles',26)}</div><div class="bt-h">Канікули</div><div class="bt-mu">Семестр завершено, пар немає. Відпочивай, ${esc(C.name)}.</div>${tomorrowHtml(C)}<div class="btn-row"><button class="btn-b" onclick="semOpen()">Дати нового семестру</button></div>`:`<div class="bt-big0">${ico('sparkles',26)}</div><div class="bt-h">${esc(C.vac.name)}</div><div class="bt-mu">${C.vac.left>0?`Ще ${C.vac.left} ${pluralUk(C.vac.left,'день','дні','днів')} · до ${C.vac.to.split('-').reverse().slice(0,2).join('.')}`:'Сьогодні останній день'}. Пар за розкладом немає — відпочивай, ${esc(C.name)}.</div>${tomorrowHtml(C)}`;
 function nextDay(C){const base=new Date();
   for(let k=1;k<=7;k++){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+k),idx=(C.di+k)%7,ts=dayKey(d),sd=effIdx(idx,ts);
-    if(vacInfo(ts))continue;const sl=[...(schedule[sd]||[]),...oneOffLessons.filter(x=>x.date===ts)].sort((a,b)=>t2m(a.time)-t2m(b.time));
+    const sl=daySlots(ts,idx);
     if(sl.length)return{sl,label:k===1?'Завтра':k>=7?'Наступного тижня':'У '+ACC_DAY[idx]}}
   return null}
 function tomorrowHtml(C){const n=nextDay(C);if(!n)return'';const f=n.sl[0],s=getSubj(f.subjId);
@@ -33,7 +33,7 @@ function nowHtml(C){if(C.vac)return vacHero(C);const{cur,nxt,slots,nm,name,di,ro
   if(st==='next'){const s=getSubj(nxt.subjId);return`<span class="bt-live b"><i></i>Наступна пара</span><div class="bt-h">${esc(s.name)}</div>${s.teacher?`<div class="bt-mu">${ico('user',13)} ${esc(s.teacher)}</div>`:''}<div class="bt-mu">Початок о ${m2t(t2m(nxt.time))} · через <b style="color:var(--accent2)">${fmtHM(t2m(nxt.time)-nm)}</b></div>${linkBtns(s,'btn-b','btn-g')}${dayStrip(C)}`}
   if(slots.length)return`<div class="bt-big0">${CHECK_SVG}</div><div class="bt-h">Всі пари завершено!</div><div class="bt-mu">Гарного відпочинку, ${esc(name)}</div>${dayStrip(C)}${tomorrowHtml(C)}`;
   const off=isWeekend(di)&&!rot;return`<div class="bt-big0">${ico(off?'sparkles':'calendar',26)}</div><div class="bt-h">${off?'Сьогодні вихідний!':'Сьогодні пар немає'}</div><div class="bt-mu">${off?'Відпочивай':'Можна зайнятися нотатками'}, ${esc(name)}</div>${tomorrowHtml(C)}`}
-function dayHtml(C){if(C.vac)return`<h2>${esc(C.vac.name)}<span>${C.vac.left>0?'ще '+C.vac.left+' '+pluralUk(C.vac.left,'день','дні','днів'):'останній день'}</span></h2><div class="bt-mu">Пар за розкладом немає — відпочивай.</div>`;const{slots,nm,done,cur,nxt,di,rot,sdi}=C;
+function dayHtml(C){if(C.vac)return`<h2>${esc(C.vac.name)}<span>${C.vac.semEnd?'пар немає':C.vac.left>0?'ще '+C.vac.left+' '+pluralUk(C.vac.left,'день','дні','днів'):'останній день'}</span></h2><div class="bt-mu">Пар за розкладом немає — відпочивай.</div>`;const{slots,nm,done,cur,nxt,di,rot,sdi}=C;
   if(!slots.length)return`<h2>${DAYS[di]}</h2><div class="bt-mu">Сьогодні пар немає</div>`;
   const left=slots.length-done.length,end=Math.max(...slots.map(s=>t2m(s.time)+s.duration)),dp=dayProgress(slots,nm);
   return`<h2>${DAYS[di]}${rot?' · за '+SAT_ROT_DAYS[sdi]:''}<span>${nm<end?'до кінця: '+fmtHM(end-nm):'день завершено'}</span></h2>
@@ -93,7 +93,7 @@ const nsvg=n=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 function pickNudge(){
   const C=ctx(),nm=C.nm,now=Date.now(),H=new Date().getHours(),out=[];
   const dl=notes.filter(n=>!n.done&&dlTs(n.deadline)!=null).map(n=>({n,diff:Math.round((new Date(n.deadline)-now)/6e4)})).sort((a,b)=>a.diff-b.diff)[0];
-  if(C.vac)out.push({k:'vac'+C.vac.from,p:35,tone:'ok',ic:'check',t:`${C.vac.name}${C.vac.left>0?': ще '+C.vac.left+' '+pluralUk(C.vac.left,'день','дні','днів'):': сьогодні останній день'}`,s:'Розклад пар на ці дні не показується й не нагадує.'});
+  if(C.vac)out.push({k:'vac'+C.vac.from,p:35,tone:'ok',ic:'check',t:C.vac.semEnd?'Канікули: семестр завершено':`${C.vac.name}${C.vac.left>0?': ще '+C.vac.left+' '+pluralUk(C.vac.left,'день','дні','днів'):': сьогодні останній день'}`,s:'Розклад пар на ці дні не показується й не нагадує.'});
   const dw=(window.dwGet?dwGet():[]).map(w=>({w,n:notes.find(x=>x.id===w.id)})).find(x=>x.n);
   if(dw)out.push({k:'dw'+dw.w.id,p:95,tone:'warn',ic:'warn',t:`Некоректна дата в нотатці «${String(dw.n.text).slice(0,40)}»`,s:`Було: «${dw.w.raw}». Відкрий нотатку, перевір і виправ дату.`,lab:'Виправити',act:`openEditNote('${dw.n.id}')`});
   if(dl&&dl.diff<=0)out.push({k:'od'+dl.n.id,p:100,tone:'danger',ic:'warn',t:'Прострочено: '+dl.n.text,s:'Дедлайн уже минув — відкрий і закрий або перенеси.',lab:'Відкрити',act:`openEditNote('${dl.n.id}')`});

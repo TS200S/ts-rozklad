@@ -101,7 +101,8 @@ async function processUser(s, userId, dayIdx, curMins, dateKey) {
   const oneOff = Array.isArray(data.oneOffLessons) ? data.oneOffLessons.filter(x => x && x.date === dateKey) : [];
   slots = slots.concat(oneOff.map(x => ({ ...x, _oneOff: true })));
   // Канікули: жодних нагадувань про пари
-  if ((data.cfg?.semester?.breaks || []).some(b => b && b.f <= dateKey && dateKey <= b.t)) slots = [];
+  const vac = require('./lib/vacation').vacationOn(data.cfg?.semester, dateKey);
+  if (vac) slots = vac.semEnd ? slots.filter(x => x._oneOff) : [];
 
   const reminders = [];
   for (const sl of slots) {
